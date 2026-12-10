@@ -16,13 +16,26 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   const quiz = await prisma.quiz.findUnique({ where: { id } });
   if (!quiz) notFound();
-  const rows = await prisma.quizAttempt.findMany({
+  const rawRows = await prisma.quizAttempt.findMany({
     where: { quizId: id }, orderBy: [{ score: "desc" }, { createdAt: "asc" }],
     include: { user: { select: { name: true } } },
   });
+  const rows = [...rawRows].sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const durA = a.durationSeconds ?? Number.MAX_SAFE_INTEGER;
+    const durB = b.durationSeconds ?? Number.MAX_SAFE_INTEGER;
+    if (durA !== durB) return durA - durB;
+    return a.createdAt.getTime() - b.createdAt.getTime();
+  });
   let rank = 0;
   const ranked = rows.map((row, index) => {
-    if (index === 0 || rows[index - 1].score !== row.score) rank = index + 1;
+    if (
+      index === 0 ||
+      rows[index - 1].score !== row.score ||
+      rows[index - 1].durationSeconds !== row.durationSeconds
+    ) {
+      rank = index + 1;
+    }
     return { ...row, rank, displayName: row.userId === user.id ? row.user.name : row.user.name.split(" ").map((word, i) => i === 0 ? word : `${word[0]}.`).join(" ") };
   });
   const mine = ranked.find(row => row.userId === user.id);
@@ -74,7 +87,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </div>
           </section>
 
-          <p className="mt-4 text-xs leading-5 text-slate-500">Nilai sama mendapat peringkat yang sama, termasuk di podium. Waktu pengerjaan hanya sebagai informasi.</p>
+          <p className="mt-4 text-xs leading-5 text-slate-500">Jika nilai sama, peringkat diurutkan berdasarkan waktu pengerjaan tercepat.</p>
 
           {rest.length > 0 && <section aria-labelledby="other-ranks" className="mt-8">
             <h2 id="other-ranks" className="mb-4 text-lg font-bold text-[#17324d]">Peringkat lainnya</h2>
