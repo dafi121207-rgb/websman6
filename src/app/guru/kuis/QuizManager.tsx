@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Save, Trash2, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Plus, Save, Trash2, Trophy, XCircle } from "lucide-react";
 import { Badge, DoubleBezel, PrimaryButton } from "@/components/ui";
 import { EmptyState, SchoolLoading } from "@/components/PageStates";
 
@@ -302,14 +303,25 @@ export default function QuizManager({
                   {q.questionCount} soal · {q.durationMin} menit · kuis {q.passScore} · {q.attemptCount} dikerjakan
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => remove(q.id)}
-                aria-label={`Hapus kuis ${q.title}`}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-rose-700 hover:bg-rose-50 hover:text-rose-800 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-              >
-                <Trash2 size={15} />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                <Link
+                  href={`/guru/kuis/${q.id}/ranking`}
+                  aria-label={`Lihat ranking kuis ${q.title}`}
+                  title="Lihat ranking siswa"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#17324d] hover:border-blue-300 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <Trophy size={14} className="text-amber-600" aria-hidden="true" />
+                  <span>Ranking</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => remove(q.id)}
+                  aria-label={`Hapus kuis ${q.title}`}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-rose-700 hover:bg-rose-50 hover:text-rose-800 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
             </div>
           </div>
         ))}
