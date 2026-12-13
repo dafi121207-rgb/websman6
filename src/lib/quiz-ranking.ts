@@ -26,7 +26,10 @@ export type QuizRankingData = {
 
 export function formatQuizDuration(seconds: number | null): string {
   if (seconds === null) return "Belum tercatat";
-  return `${Math.floor(seconds / 60)}m ${seconds % 60}d`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes === 0) return `${rest} dtk`;
+  return `${minutes} mnt ${String(rest).padStart(2, "0")} dtk`;
 }
 
 export function maskStudentName(name: string): string {

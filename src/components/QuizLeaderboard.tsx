@@ -27,27 +27,34 @@ function RankingRow({
     <li
       data-rank-row={animateTopTen ? "top10" : undefined}
       value={row.rank}
+      aria-current={row.isCurrentUser ? "true" : undefined}
       className={`flex min-w-0 items-center gap-3 px-4 py-4 sm:gap-5 sm:px-5 ${
-        row.isCurrentUser ? "bg-blue-50/70" : "bg-white"
+        row.isCurrentUser
+          ? "bg-blue-50/70 shadow-[inset_3px_0_0_#2563eb]"
+          : "bg-white"
       }`}
     >
-      <span className="w-8 shrink-0 text-sm font-semibold tabular-nums text-slate-500">
+      <span
+        className={`w-8 shrink-0 text-sm font-bold tabular-nums ${
+          row.isCurrentUser ? "text-blue-700" : "text-slate-500"
+        }`}
+      >
         #{row.rank}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="break-words text-sm font-semibold text-slate-900">
-          {row.displayName}
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-slate-900">
+          <span className="min-w-0 break-words">{row.displayName}</span>
           {row.kelas && (
-            <span className="ml-2 text-xs font-normal text-slate-500">({row.kelas})</span>
+            <span className="text-xs font-normal text-slate-500">({row.kelas})</span>
           )}
-          {row.isCurrentUser && <span className="ml-2 text-xs font-semibold text-blue-700">Kamu</span>}
+          {row.isCurrentUser && <Badge tone="blue">Kamu</Badge>}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
           <Clock3 size={12} aria-hidden="true" />
           <span>{formatQuizDuration(row.durationSeconds)}</span>
         </p>
       </div>
-      <div className="shrink-0 text-right">
+      <div className="min-w-14 shrink-0 text-right">
         <strong className="text-lg tabular-nums text-[#17324d]">{row.score}</strong>
         <p className="text-xs text-slate-500">poin</p>
       </div>
@@ -132,7 +139,7 @@ export default function QuizLeaderboard({
           </div>
 
           {entries.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:pt-1">
               <QuizPosterDownloadButton
                 quizTitle={quiz.title}
                 moduleTitle={quiz.moduleTitle}
@@ -163,16 +170,18 @@ export default function QuizLeaderboard({
       </header>
 
       {!entries.length ? (
-        <div className="mt-8 rounded-xl border border-[#dfe5e8] bg-white p-8 text-center">
-          <Trophy size={32} className="mx-auto text-blue-700" aria-hidden="true" />
+        <div className="mt-8 rounded-xl border border-[#dfe5e8] bg-white px-6 py-10 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-blue-50">
+            <Trophy size={26} className="text-blue-700" aria-hidden="true" />
+          </span>
           <h2 className="mt-4 text-lg font-bold text-[#17324d]">Ranking belum tersedia</h2>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-600">
             Hasil akan muncul setelah ada peserta yang menyelesaikan kuis.
           </p>
           {emptyCtaHref && emptyCtaLabel && (
             <Link
               href={emptyCtaHref}
-              className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white hover:bg-blue-800"
+              className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-800"
             >
               {emptyCtaLabel}
             </Link>
@@ -181,35 +190,64 @@ export default function QuizLeaderboard({
       ) : (
         <>
           {showStudentBanner && (
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#17324d] px-5 py-4 text-white">
+            <div className="mt-6 overflow-hidden rounded-xl bg-[#17324d] text-white">
               {mine ? (
-                <>
-                  <p className="text-sm">
-                    Peringkatmu <strong className="ml-2 text-lg tabular-nums">#{mine.rank}</strong>
-                  </p>
-                  <p className="text-sm tabular-nums">
-                    <strong>{mine.score}</strong> poin{" "}
-                    <span className="mx-2 text-slate-300">·</span>{" "}
-                    {formatQuizDuration(mine.durationSeconds)}
-                  </p>
-                </>
+                <div className="grid grid-cols-3 divide-x divide-white/10">
+                  <div className="px-3 py-4 sm:px-5">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-300">
+                      Peringkatmu
+                    </p>
+                    <p className="mt-1 text-2xl font-bold leading-none tabular-nums sm:text-3xl">
+                      #{mine.rank}
+                    </p>
+                  </div>
+                  <div className="px-3 py-4 sm:px-5">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-300">
+                      Poin
+                    </p>
+                    <p className="mt-1 text-2xl font-bold leading-none tabular-nums sm:text-3xl">
+                      {mine.score}
+                    </p>
+                  </div>
+                  <div className="px-3 py-4 sm:px-5">
+                    <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-300">
+                      Waktu
+                    </p>
+                    <p className="mt-1 whitespace-nowrap text-[13px] font-semibold leading-tight tabular-nums sm:text-base">
+                      {formatQuizDuration(mine.durationSeconds)}
+                    </p>
+                  </div>
+                </div>
               ) : (
-                <p className="text-sm leading-relaxed">
-                  Selesaikan kuis untuk melihat peringkatmu di sini.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                  <p className="text-sm leading-relaxed">
+                    Selesaikan kuis untuk melihat peringkatmu di sini.
+                  </p>
+                  {emptyCtaHref && emptyCtaLabel && (
+                    <Link
+                      href={emptyCtaHref}
+                      className="inline-flex min-h-11 items-center rounded-lg bg-white/10 px-3 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                    >
+                      {emptyCtaLabel}
+                    </Link>
+                  )}
+                </div>
               )}
             </div>
           )}
 
-          <section aria-labelledby="podium-title" className="mt-8">
-            <div className="flex items-center justify-between gap-2">
+          <section
+            aria-labelledby="podium-title"
+            className="mt-8 overflow-hidden rounded-xl border border-[#dfe5e8] bg-white"
+          >
+            <div className="flex items-center justify-between gap-2 px-5 pt-5 sm:px-6">
               <h2 id="podium-title" className="text-lg font-bold text-[#17324d]">
                 Peringkat teratas
               </h2>
               <span className="text-xs font-medium text-slate-500">Top 3</span>
             </div>
 
-            <div className="mt-6 grid grid-cols-3 items-end gap-2 border-b border-slate-200 sm:gap-4">
+            <div className="mt-6 grid grid-cols-3 items-end gap-2 px-5 sm:gap-4 sm:px-6">
               {([2, 1, 3] as const).map((place) => {
                 const winners = topTen.filter((row) => row.rank === place);
                 const tone =
@@ -224,6 +262,7 @@ export default function QuizLeaderboard({
                     data-podium-place={place}
                     className="flex min-w-0 flex-col text-center"
                   >
+                    <p className="sr-only">Peringkat {place}</p>
                     <div className="pb-4">
                       {winners.length ? (
                         winners.map((row) => (
@@ -242,7 +281,9 @@ export default function QuizLeaderboard({
                             </p>
                             {row.kelas && <p className="text-xs text-slate-500">{row.kelas}</p>}
                             {row.isCurrentUser && (
-                              <p className="mt-1 text-xs font-semibold text-blue-700">Kamu</p>
+                              <p className="mt-1">
+                                <Badge tone="blue">Kamu</Badge>
+                              </p>
                             )}
                             <p className="mt-2 text-lg font-bold tabular-nums text-[#17324d] sm:text-2xl">
                               {row.score}
@@ -262,7 +303,7 @@ export default function QuizLeaderboard({
                       )}
                     </div>
                     <div
-                      aria-label={`Peringkat ${place}`}
+                      aria-hidden="true"
                       className={`flex items-center justify-center rounded-t-xl border border-b-0 ${tone} ${
                         place === 1 ? "h-28 sm:h-36" : place === 2 ? "h-20 sm:h-24" : "h-14 sm:h-16"
                       }`}
@@ -284,9 +325,11 @@ export default function QuizLeaderboard({
             <section aria-labelledby="top-ten-ranks" className="mt-8">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 id="top-ten-ranks" className="text-lg font-bold text-[#17324d]">
-                  Peringkat 10 Teratas
+                  Peringkat 4–10
                 </h2>
-                <Badge tone="blue">Top 10</Badge>
+                <span className="text-xs font-medium text-slate-500">
+                  {topTenRest.length} peserta
+                </span>
               </div>
               <ol className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-[#dfe5e8] bg-white">
                 {topTenRest.map((row) => (
@@ -298,19 +341,31 @@ export default function QuizLeaderboard({
 
           {others.length > 0 && (
             <section aria-labelledby="other-ranks" className="mt-6">
+              <h2 id="other-ranks" className="sr-only">
+                Peringkat lainnya
+              </h2>
               <button
                 type="button"
                 onClick={() => setShowAll((prev) => !prev)}
-                className="flex min-h-11 w-full items-center justify-between rounded-xl border border-[#dfe5e8] bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 cursor-pointer"
+                aria-expanded={showAll}
+                className="flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-[#dfe5e8] bg-white px-4 py-3 text-left transition-colors hover:bg-slate-50 cursor-pointer"
               >
-                <span id="other-ranks">
-                  {showAll ? "Sembunyikan" : "Lihat"} peringkat lainnya ({others.length} peserta di luar Top 10)
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-[#17324d]">
+                    Peringkat lainnya
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {others.length} peserta di luar Top 10
+                  </span>
                 </span>
-                {showAll ? (
-                  <ChevronUp size={18} aria-hidden="true" />
-                ) : (
-                  <ChevronDown size={18} aria-hidden="true" />
-                )}
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-blue-700">
+                  {showAll ? "Sembunyikan" : "Tampilkan"}
+                  {showAll ? (
+                    <ChevronUp size={18} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={18} aria-hidden="true" />
+                  )}
+                </span>
               </button>
               {showAll && (
                 <ol className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-[#dfe5e8] bg-white">
