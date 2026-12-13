@@ -160,3 +160,207 @@ button:active, a:active {
   .school-loading__reveal { animation: none; clip-path: none; }
   .rules-chevron { transition: none; }
 }
+
+/* ---- Quiz podium crowns: one crown per rank, light tier per place ---- */
+.crown-badge {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4rem;
+  margin-inline: auto;
+}
+.crown-stage {
+  position: relative;
+  z-index: 2;
+  width: 58px;
+  animation: crown-idle 3.2s ease-in-out infinite;
+}
+.crown-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 2px rgb(15 23 42 / 0.22));
+  user-select: none;
+}
+.crown-sheen-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: var(--crown-img-src);
+  mask-image: var(--crown-img-src);
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.crown-sheen-bar {
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    rgb(255 255 255 / 0.92) 48%,
+    rgb(255 249 220 / 0.85) 55%,
+    transparent
+  );
+  transform: translateX(-160%) skewX(-16deg);
+  opacity: 0;
+  animation: crown-sheen var(--crown-sheen-duration) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+.crown-badge--1 {
+  --crown-img-src: url("/crown-gold.png");
+  --crown-aura-size: 96px;
+  --crown-aura-strong: rgb(251 191 36 / 0.68);
+  --crown-aura-soft: rgb(251 191 36 / 0.2);
+  --crown-aura-duration: 3.4s;
+  --crown-sheen-opacity: 0.95;
+  --crown-sheen-duration: 4.8s;
+}
+.crown-badge--2 {
+  --crown-img-src: url("/crown-silver.png");
+  --crown-aura-size: 84px;
+  --crown-aura-strong: rgb(176 192 208 / 0.6);
+  --crown-aura-soft: rgb(203 213 225 / 0.16);
+  --crown-aura-duration: 5.4s;
+  --crown-sheen-opacity: 0.5;
+  --crown-sheen-duration: 6.8s;
+}
+.crown-badge--3 {
+  --crown-img-src: url("/crown-bronze.png");
+  --crown-sheen-opacity: 0.38;
+  --crown-sheen-duration: 9s;
+}
+.crown-badge--1 .crown-img {
+  filter:
+    drop-shadow(0 2px 2px rgb(15 23 42 / 0.22))
+    drop-shadow(0 0 6px rgb(251 191 36 / 0.55));
+}
+.crown-badge--1 .crown-stage { animation-duration: 3.2s; }
+.crown-badge--2 .crown-img {
+  filter:
+    drop-shadow(0 2px 2px rgb(15 23 42 / 0.2))
+    drop-shadow(0 0 4px rgb(148 163 184 / 0.35));
+}
+.crown-badge--2 .crown-stage { animation-duration: 4.6s; }
+.crown-badge--3 .crown-img {
+  filter: drop-shadow(0 1px 1px rgb(15 23 42 / 0.28));
+}
+.crown-badge--3 .crown-stage { animation-duration: 6s; }
+.crown-aura {
+  position: absolute;
+  z-index: 1;
+  width: var(--crown-aura-size);
+  height: var(--crown-aura-size);
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    var(--crown-aura-strong),
+    var(--crown-aura-soft) 52%,
+    transparent 74%
+  );
+  animation: crown-breathe var(--crown-aura-duration) ease-in-out infinite;
+  pointer-events: none;
+}
+.crown-rays {
+  position: absolute;
+  z-index: 0;
+  width: 124px;
+  height: 124px;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgb(251 191 36 / 0.5) 0deg 3.5deg,
+    transparent 3.5deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(
+    closest-side,
+    transparent 30%,
+    #000 46%,
+    rgb(0 0 0 / 0.65) 68%,
+    transparent 96%
+  );
+  mask-image: radial-gradient(
+    closest-side,
+    transparent 30%,
+    #000 46%,
+    rgb(0 0 0 / 0.65) 68%,
+    transparent 96%
+  );
+  animation: crown-rays-spin 30s linear infinite;
+  opacity: 0.62;
+  pointer-events: none;
+}
+.crown-spark {
+  position: absolute;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  background: linear-gradient(180deg, #fffbeb, #fbbf24);
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  filter: drop-shadow(0 0 6px rgb(251 191 36 / 0.9));
+  opacity: 0;
+  animation: crown-twinkle 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.crown-spark--a {
+  top: 4px;
+  left: 0;
+  animation-delay: 0.2s;
+}
+.crown-spark--b {
+  top: 12px;
+  right: 0;
+  width: 6px;
+  height: 6px;
+  animation-delay: 1.4s;
+  animation-duration: 2.6s;
+}
+.crown-spark--c {
+  bottom: 6px;
+  left: 6px;
+  animation-delay: 2.1s;
+}
+@keyframes crown-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+@keyframes crown-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes crown-rays-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes crown-sheen {
+  0%, 70% { transform: translateX(-160%) skewX(-16deg); opacity: 0; }
+  73% { opacity: var(--crown-sheen-opacity); }
+  89% { transform: translateX(320%) skewX(-16deg); opacity: var(--crown-sheen-opacity); }
+  93%, 100% { transform: translateX(320%) skewX(-16deg); opacity: 0; }
+}
+@keyframes crown-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.4) rotate(0deg); }
+  45% { opacity: 1; transform: scale(1.1) rotate(18deg); }
+  65% { opacity: 0.35; transform: scale(0.85) rotate(30deg); }
+}
+@media (min-width: 640px) {
+  .crown-badge { width: 5.5rem; height: 5rem; }
+  .crown-stage { width: 68px; }
+  .crown-badge--1 { --crown-aura-size: 116px; }
+  .crown-badge--2 { --crown-aura-size: 96px; }
+  .crown-rays { width: 148px; height: 148px; }
+  .crown-spark { width: 9px; height: 9px; }
+  .crown-spark--b { width: 7px; height: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crown-stage, .crown-aura, .crown-rays, .crown-sheen-bar, .crown-spark { animation: none; }
+  .crown-sheen-bar, .crown-spark { opacity: 0; }
+  .crown-rays { display: none; }
+}

@@ -9,10 +9,10 @@ import {
   ChevronUp,
   Clock3,
   FileSpreadsheet,
-  Medal,
   Trophy,
 } from "lucide-react";
 import { Badge } from "@/components/ui";
+import RankCrown from "@/components/RankCrown";
 import { formatQuizDuration, type QuizRankingData, type QuizRankingEntry } from "@/lib/quiz-ranking";
 import QuizPosterDownloadButton from "@/components/QuizPosterDownloadButton";
 
@@ -267,14 +267,8 @@ export default function QuizLeaderboard({
                       {winners.length ? (
                         winners.map((row) => (
                           <div key={row.id} className="px-1 [&+div]:mt-4">
-                            <div
-                              className={`mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border sm:h-12 sm:w-12 ${tone}`}
-                            >
-                              {place === 1 ? (
-                                <Trophy size={20} aria-hidden="true" />
-                              ) : (
-                                <Medal size={20} aria-hidden="true" />
-                              )}
+                            <div className="mb-2">
+                              <RankCrown place={place} />
                             </div>
                             <p className="break-words text-xs font-semibold leading-5 text-slate-900 sm:text-sm">
                               {row.displayName}
