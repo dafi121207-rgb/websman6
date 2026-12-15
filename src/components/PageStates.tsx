@@ -1,14 +1,11 @@
 import Link from "next/link";
 import { ArrowUpRight, Inbox } from "lucide-react";
 
-export function SchoolLoading({ label = "Menyiapkan halaman…", compact = false }: { label?: string; compact?: boolean }) {
+export function SchoolLoading({ label = "Memuat…", compact = false }: { label?: string; compact?: boolean }) {
   return (
     <div role="status" aria-live="polite" className={`school-loading ${compact ? "school-loading--compact" : ""}`}>
-      <div className="school-loading__mark" aria-hidden="true">
-        <img src="/logo.png" alt="" width={64} height={72} />
-        <img src="/logo.png" alt="" width={64} height={72} className="school-loading__reveal" />
-      </div>
-      <div><p className="font-bold text-slate-900">SMAN 6 Garut</p><p className="mt-1 text-sm text-slate-600">{label}</p></div>
+      <img src="/logo.png" alt="" width={32} height={36} className="school-loading__mark" aria-hidden="true" />
+      <p className="text-sm font-semibold text-slate-700">{label}</p>
     </div>
   );
 }

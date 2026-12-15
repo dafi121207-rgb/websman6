@@ -43,7 +43,10 @@ export default function QuizPlayer({
   const deadline = useRef(0);
   const latestAnswers = useRef(answers);
   latestAnswers.current = answers;
-  const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const saveSeq = useRef(0);
+  const saveChain = useRef<Promise<void>>(Promise.resolve());
 
   const current = ordered[idx];
   const answeredCount = Object.keys(answers).length;
@@ -51,6 +54,7 @@ export default function QuizPlayer({
   const submit = async (auto = false) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
+    setSubmitting(true);
     setError(null);
     try {
       const res = await fetch(`/api/quizzes/${quiz.id}/attempt`, {
@@ -58,10 +62,9 @@ export default function QuizPlayer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ answers: latestAnswers.current, auto }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data.error ?? "Gagal mengirim jawaban");
-        submittingRef.current = false;
+        setError(data?.error ?? "Gagal mengirim jawaban");
         return;
       }
       setResult(data);
@@ -69,6 +72,7 @@ export default function QuizPlayer({
       setError("Koneksi bermasalah.");
     } finally {
       submittingRef.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -85,27 +89,48 @@ export default function QuizPlayer({
   }, [started, result]);
 
   async function start() {
-    setBusy(true); setError(null);
+    if (starting) return;
+    setStarting(true); setError(null);
     try {
       const response = await fetch(`/api/quizzes/${quiz.id}/session`, {method:"POST"});
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Tidak dapat memulai kuis.");
       deadline.current = Date.now() + (new Date(data.expiresAt).getTime() - data.serverNow);
       setAnswers(data.answers); latestAnswers.current = data.answers;
       setSecondsLeft(Math.max(0, Math.ceil((deadline.current-Date.now())/1000)));
       setStarted(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Tidak dapat memulai kuis."); }
-    finally { setBusy(false); }
+    finally { setStarting(false); }
   }
-  async function choose(id: string, option: number) {
-    if (busy || secondsLeft <= 0) return;
-    const next = {...latestAnswers.current, [id]:option};
-    setAnswers(next); latestAnswers.current = next; setBusy(true); setError(null);
-    try {
-      const response = await fetch(`/api/quizzes/${quiz.id}/session`, {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({answers:next})});
-      if (!response.ok) throw new Error();
-    } catch { setError("Jawaban belum tersimpan di server. Periksa koneksi dan pilih ulang jawaban."); }
-    finally {setBusy(false);}
+
+  function saveAnswersInBackground(next: Record<string, number>) {
+    const seq = ++saveSeq.current;
+    saveChain.current = saveChain.current
+      .catch(() => undefined)
+      .then(async () => {
+        if (seq !== saveSeq.current) return;
+        try {
+          const response = await fetch(`/api/quizzes/${quiz.id}/session`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers: next }),
+          });
+          if (!response.ok) throw new Error();
+        } catch {
+          if (seq === saveSeq.current) {
+            setError("Jawaban belum tersimpan di server. Periksa koneksi lalu pilih ulang jawaban.");
+          }
+        }
+      });
+  }
+
+  function choose(id: string, option: number) {
+    if (submittingRef.current || secondsLeft <= 0) return;
+    const next = { ...latestAnswers.current, [id]: option };
+    setAnswers(next);
+    latestAnswers.current = next;
+    setError(null);
+    saveAnswersInBackground(next);
   }
 
   const fmt = (s: number) =>
@@ -245,10 +270,10 @@ export default function QuizPlayer({
           {error && <p role="alert" className="mt-4 text-rose-700">{error}</p>}
           <button
             onClick={start}
-            disabled={busy || !questions.length}
-            className="mt-6 inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] shadow-md shadow-blue-500/25 transition-all cursor-pointer"
+            disabled={starting || !questions.length}
+            className="mt-6 inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] shadow-md shadow-blue-500/25 transition-all cursor-pointer disabled:opacity-60"
           >
-            <span>{busy ? "Menyiapkan…" : "Mulai / Lanjutkan Kuis"}</span>
+            <span>{starting ? "Menyiapkan…" : "Mulai / Lanjutkan Kuis"}</span>
             <ArrowLeft size={16} className="rotate-180" />
           </button>
         </div>
@@ -291,7 +316,7 @@ export default function QuizPlayer({
               return (
                 <button
                   key={oi}
-                  disabled={busy || secondsLeft <= 0}
+                  disabled={submitting || secondsLeft <= 0}
                   onClick={() => choose(current.id, oi)}
                   className={`w-full text-left px-4 py-3 rounded-2xl ring-1 text-[13.5px] transition-all ${
                     selected
@@ -326,10 +351,10 @@ export default function QuizPlayer({
             ) : (
               <button
                 onClick={() => submit()}
-                disabled={busy || (secondsLeft > 0 && answeredCount < ordered.length)}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40"
+                disabled={submitting || (secondsLeft > 0 && answeredCount < ordered.length)}
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-500 disabled:opacity-40 cursor-pointer"
               >
-                ✓ Selesai &amp; Kirim
+                {submitting ? "Mengirim..." : "✓ Selesai & Kirim"}
               </button>
             )}
           </div>
@@ -359,7 +384,7 @@ export default function QuizPlayer({
               </button>
             ))}
           </div>
-          {secondsLeft === 0 && !result && <button onClick={() => submit(true)} className="mt-3 rounded-lg bg-blue-700 px-4 py-3 text-white">Kirim ulang jawaban tersimpan</button>}
+          {secondsLeft === 0 && !result && <button onClick={() => submit(true)} disabled={submitting} className="mt-3 rounded-lg bg-blue-700 px-4 py-3 text-white disabled:opacity-60">{submitting ? "Mengirim..." : "Kirim ulang jawaban tersimpan"}</button>}
           {error && (
             <p className="mt-3 text-[13px] text-rose-600 font-medium flex items-center gap-1.5">
               <AlertTriangle size={14} /> {error}

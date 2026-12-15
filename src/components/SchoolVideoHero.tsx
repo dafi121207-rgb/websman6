@@ -104,6 +104,9 @@ export default function SchoolVideoHero({ tagline }: { tagline: string }) {
           <Link href="/modul" className="site-button">
             Mulai belajar <ArrowRight size={17} aria-hidden="true" />
           </Link>
+          <Link href="/login" className="site-button hero-secondary">
+            Masuk
+          </Link>
           <Link href="/profil-sekolah" className="site-button hero-secondary">
             Kenali sekolah
           </Link>

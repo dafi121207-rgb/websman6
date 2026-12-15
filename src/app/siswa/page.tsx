@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpen, Camera, ClipboardList, HelpCircle } from "lucide-react";
+import { ArrowUpRight, BookOpen, Camera, ClipboardList, HelpCircle } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { Badge, DoubleBezel } from "@/components/ui";
@@ -70,7 +70,14 @@ export default async function SiswaDashboard() {
       <DashboardStats items={stats} />
 
       {/* Quick actions with photo backgrounds instead of solid gradient fills */}
-      <section><h2 className="mb-4 text-lg font-bold text-slate-900">Kegiatan belajarmu</h2><div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
+      <section>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-slate-900">Kegiatan belajarmu</h2>
+        <Link href="/siswa/nilai" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-700 hover:underline">
+          Rekap nilai kuis &amp; tugas <ArrowUpRight size={15} />
+        </Link>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
         {QUICK.map((q) => (
           <Link key={q.href} href={q.href} className="group flex items-center gap-4 border-b border-slate-200 py-5 hover:bg-blue-50/50">
             <q.icon size={22} className="shrink-0 text-blue-700" />

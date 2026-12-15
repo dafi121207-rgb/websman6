@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import LandingAnimations from "./LandingAnimations";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +9,7 @@ const LINKS = [
   { href: "/", label: "Beranda" },
   { href: "/profil-sekolah", label: "Profil sekolah" },
   { href: "/modul", label: "Modul belajar" },
+  { href: "/#prestasi", label: "Prestasi" },
   { href: "/berita", label: "Berita" },
   { href: "/#tim-pembuat", label: "Tim pembuat" },
 ];
@@ -39,6 +39,5 @@ export default function PublicShell({ children }: { children: React.ReactNode })
       {open && <nav id="mobile-navigation" className="mobile-nav" aria-label="Navigasi seluler">{LINKS.map((link) => <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>{link.label}</Link>)}<Link href="/#kontak" onClick={() => setOpen(false)}>Kontak sekolah</Link></nav>}
     </header>
     {children}
-    <LandingAnimations />
   </div>;
 }

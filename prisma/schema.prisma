@@ -73,23 +73,44 @@ model Module {
 }
 
 model AttendanceSession {
-  id              String   @id @default(uuid())
+  id              String    @id @default(uuid())
   title           String
   kelas           String
-  date            DateTime @default(now())
-  isOpen          Boolean  @default(true)
+  date            DateTime  @default(now())
+  isOpen          Boolean   @default(true)
+  deadline        DateTime?
+  mode            String    @default("GPS") // GPS | QR
+  locationName    String?
+  qrSecret        String?
   targetLat       Float?
   targetLng       Float?
-  maxRadiusMeters Float    @default(100.0)
+  maxRadiusMeters Float     @default(100.0)
 
   attendances Attendance[]
 }
 
+model AttendanceLocation {
+  id           String   @id @default(uuid())
+  name         String
+  latitude     Float
+  longitude    Float
+  radiusMeters Float    @default(100.0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AttendanceSetting {
+  id          String   @id @default("default")
+  defaultMode String   @default("GPS")
+  updatedAt   DateTime @updatedAt
+}
+
 model Attendance {
-  id         String @id @default(uuid())
+  id         String   @id @default(uuid())
   sessionId  String
   userId     String
-  status     String @default("HADIR") // HADIR | IZIN | SAKIT | ALPA
+  status     String   @default("HADIR") // HADIR | IZIN | SAKIT | ALPA
+  method     String?  // GPS | QR | MANUAL
   photoProof String?
   userLat    Float?
   userLng    Float?

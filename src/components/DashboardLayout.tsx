@@ -29,12 +29,12 @@ type MenuItem = {
 
 const MENUS: Record<string, MenuItem[]> = {
   SISWA: [
-    { href: "/siswa/evaluasi", label: "Evaluasi Website", icon: ClipboardList },
     { href: "/siswa", label: "Dashboard", icon: LayoutDashboard, exact: true },
     { href: "/siswa/materi", label: "Materi PJOK", icon: BookOpen },
     { href: "/siswa/tugas", label: "Tugas Praktik", icon: ClipboardList },
     { href: "/siswa/absensi", label: "Presensi Lapangan", icon: MapPin },
     { href: "/siswa/kuis", label: "Kuis", icon: HelpCircle },
+    { href: "/siswa/nilai", label: "Rekap Nilai", icon: FileSpreadsheet },
   ],
   GURU: [
     { href: "/guru", label: "Ruang Guru", icon: LayoutDashboard, exact: true },
@@ -45,12 +45,12 @@ const MENUS: Record<string, MenuItem[]> = {
     { href: "/guru/rekap", label: "Rekap & Ekspor", icon: FileSpreadsheet },
   ],
   ADMIN: [
-    { href: "/admin/evaluasi", label: "Evaluasi Website", icon: ClipboardList },
     { href: "/admin", label: "Ruang Admin", icon: LayoutDashboard, exact: true },
     { href: "/guru/materi", label: "Modul & E-book", icon: BookOpen },
     { href: "/admin/profil", label: "Profil Sekolah", icon: School },
     { href: "/admin/berita", label: "Manajemen Berita", icon: Newspaper },
     { href: "/admin/pengguna", label: "Data Pengguna", icon: Users },
+    { href: "/guru/absensi/pengaturan", label: "Pengaturan Presensi", icon: MapPin },
   ],
 };
 
@@ -99,6 +99,9 @@ export default function DashboardLayout({
     label: user.role,
     badgeCls: "bg-slate-50 text-slate-700 ring-slate-200",
   };
+  const evaluationHref =
+    user.role === "ADMIN" ? "/admin/evaluasi" : user.role === "GURU" ? "/guru/evaluasi" : "/siswa/evaluasi";
+  const evaluationActive = pathname === evaluationHref;
 
   async function logout() {
     setLoggingOut(true); setLogoutError("");
@@ -183,7 +186,29 @@ export default function DashboardLayout({
               </Link>
             );
           })}
-          <Link href="/" onClick={() => setMobileOpen(false)} className="mt-6 flex min-h-11 items-center gap-3 border-t border-slate-200 px-3.5 pt-4 text-sm text-slate-600"><School size={17} />Website sekolah</Link>
+          <div className="mt-6 border-t border-slate-200 pt-2">
+            <Link
+              href="/"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-11 items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm text-slate-600 transition-colors hover:bg-stone-200/60 hover:text-slate-900"
+            >
+              <School size={17} className="text-slate-400" />
+              <span>Website sekolah</span>
+            </Link>
+            <Link
+              href={evaluationHref}
+              onClick={() => setMobileOpen(false)}
+              aria-current={evaluationActive ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-semibold transition-colors cursor-pointer ${
+                evaluationActive
+                  ? "bg-[#17324d] text-white"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-stone-200/60"
+              }`}
+            >
+              <ClipboardList size={17} className={evaluationActive ? "text-white" : "text-slate-400"} />
+              <span>Evaluasi Website</span>
+            </Link>
+          </div>
         </nav>
       </div>
 
@@ -267,7 +292,9 @@ export default function DashboardLayout({
             </button>
             <div className="min-w-0">
               <p className="text-xs font-bold text-slate-900 leading-tight">
-                {menus.find((item) => item.exact ? pathname === item.href : pathname.startsWith(item.href))?.label ?? "Pembelajaran PJOK"}
+                {pathname === evaluationHref
+                  ? "Evaluasi Website"
+                  : menus.find((item) => item.exact ? pathname === item.href : pathname.startsWith(item.href))?.label ?? "Pembelajaran PJOK"}
               </p>
               <p className="text-[11px] text-slate-500 font-medium">SMAN 6 Garut</p>
             </div>
