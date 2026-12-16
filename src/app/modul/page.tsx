@@ -6,7 +6,7 @@ import PublicFooter from "@/components/PublicFooter";
 import ModuleCatalog from "./ModuleCatalog";
 import { getPublicModules } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 export const metadata: Metadata = { title: "Modul belajar PJOK", description: "Baca materi PJOK, tonton video, dan akses e-book SMAN 6 Garut tanpa login." };
 
 export default async function ModulesPage() {

@@ -8,7 +8,7 @@ import { SCHOOL_PHOTOS } from "@/data/school-gallery";
 import { getPublicProfile } from "@/lib/public-data";
 import TataTertibTabs from "./TataTertibTabs";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 export const metadata: Metadata = { title: "Profil sekolah", description: "Identitas, sejarah, visi, misi, tata tertib, dan lingkungan SMA Negeri 6 Garut." };
 const IDENTITY = [
   ["Nama sekolah", "SMA Negeri 6 Garut"], ["NPSN", "20227475"],

@@ -6,7 +6,7 @@ import PublicFooter from "@/components/PublicFooter";
 import NewsRows from "@/components/NewsRows";
 import { getPublicNews } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 export const metadata: Metadata = { title: "Berita & agenda", description: "Berita dan agenda pembelajaran PJOK SMAN 6 Garut." };
 export default async function NewsPage() {
   const news = await getPublicNews();

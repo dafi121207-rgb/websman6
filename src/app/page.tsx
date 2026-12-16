@@ -11,7 +11,7 @@ import { CREATORS } from "@/data/creators";
 import { ACHIEVEMENTS, SCHOOL_PHOTOS } from "@/data/school-gallery";
 import { getLandingData } from "@/lib/public-data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 export default async function LandingPage() {
   const { profile, modules, news } = await getLandingData();
