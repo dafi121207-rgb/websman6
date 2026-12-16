@@ -99,12 +99,15 @@ model AttendanceSession {
 
   attendances Attendance[]
 
+  @@index([date])
+  @@index([kelas, date])
   @@map("attendance_sessions")
 }
 
 model AttendanceLocation {
   id           String   @id @default(uuid())
   name         String
+  address      String?
   latitude     Float
   longitude    Float
   radiusMeters Float    @default(100.0)
@@ -137,6 +140,7 @@ model Attendance {
   user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, userId])
+  @@index([userId, createdAt])
   @@map("attendances")
 }
 

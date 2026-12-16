@@ -12,9 +12,9 @@ const ManualSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const teacher = await requireRole(["GURU", "ADMIN"]);
+  const teacher = await requireRole(["GURU"]);
   if (!teacher) {
-    return NextResponse.json({ error: "Akses hanya untuk Guru / Admin" }, { status: 403 });
+    return NextResponse.json({ error: "Akses hanya untuk Guru" }, { status: 403 });
   }
 
   try {

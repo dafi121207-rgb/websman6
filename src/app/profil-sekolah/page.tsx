@@ -5,7 +5,7 @@ import PublicShell from "@/components/PublicShell";
 import PublicFooter from "@/components/PublicFooter";
 import SchoolGallery from "@/components/SchoolGallery";
 import { SCHOOL_PHOTOS } from "@/data/school-gallery";
-import prisma from "@/lib/prisma";
+import { getPublicProfile } from "@/lib/public-data";
 import TataTertibTabs from "./TataTertibTabs";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ const HISTORY_SOURCES = [
 ] as const;
 
 export default async function ProfilSekolahPage() {
-  const profile = await prisma.schoolProfile.findUnique({ where: { id: "sman6garut" } });
+  const profile = await getPublicProfile();
   let missions: string[] = [];
   try { const value: unknown = JSON.parse(profile?.mission ?? "[]"); if (Array.isArray(value)) missions = value.filter((item): item is string => typeof item === "string"); } catch { /* Keep the rest of the profile readable if mission data is invalid. */ }
   return <PublicShell><main id="main-content" className="public-main">

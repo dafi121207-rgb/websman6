@@ -87,11 +87,15 @@ model AttendanceSession {
   maxRadiusMeters Float     @default(100.0)
 
   attendances Attendance[]
+
+  @@index([date])
+  @@index([kelas, date])
 }
 
 model AttendanceLocation {
   id           String   @id @default(uuid())
   name         String
+  address      String?
   latitude     Float
   longitude    Float
   radiusMeters Float    @default(100.0)
@@ -120,6 +124,7 @@ model Attendance {
   user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([sessionId, userId])
+  @@index([userId, createdAt])
 }
 
 model Quiz {

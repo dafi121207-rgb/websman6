@@ -14,3 +14,4 @@ npm-debug.log*
 
 # Berisi password awal siswa asli — jangan pernah di-commit.
 data-user-*.csv
+.vercel

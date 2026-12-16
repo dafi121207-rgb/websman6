@@ -7,6 +7,7 @@ export const QR_PAYLOAD_PREFIX = "SMAN6ABS";
 export type AttendanceLocationDTO = {
   id: string;
   name: string;
+  address?: string | null;
   latitude: number;
   longitude: number;
   radiusMeters: number;

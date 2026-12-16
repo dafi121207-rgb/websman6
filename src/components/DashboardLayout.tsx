@@ -50,7 +50,7 @@ const MENUS: Record<string, MenuItem[]> = {
     { href: "/admin/profil", label: "Profil Sekolah", icon: School },
     { href: "/admin/berita", label: "Manajemen Berita", icon: Newspaper },
     { href: "/admin/pengguna", label: "Data Pengguna", icon: Users },
-    { href: "/guru/absensi/pengaturan", label: "Pengaturan Presensi", icon: MapPin },
+    { href: "/admin/presensi", label: "Presensi & Lokasi", icon: MapPin },
   ],
 };
 

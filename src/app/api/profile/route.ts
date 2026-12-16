@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
+import { revalidatePublicContent } from "@/lib/public-cache";
 
 function parse(profile: { vision: string; mission: string }) {
   return {
@@ -32,5 +33,6 @@ export async function PUT(req: NextRequest) {
       mission: Array.isArray(body.mission) ? JSON.stringify(body.mission) : body.mission,
     },
   });
+  revalidatePublicContent();
   return NextResponse.json(parse(updated));
 }

@@ -8,10 +8,19 @@ export const ROUTE_ROLE: Record<string, Array<"ADMIN" | "GURU" | "SISWA">> = {
   admin: ["ADMIN"],
 };
 
+const PUBLIC_CACHE_PATHS = new Set(["/", "/modul", "/berita", "/profil-sekolah"]);
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   const session = await verifySession(token);
+
+  // Halaman publik yang sama untuk semua pengunjung: boleh di-cache CDN sebentar.
+  if (req.method === "GET" && PUBLIC_CACHE_PATHS.has(pathname)) {
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "public, s-maxage=30, stale-while-revalidate=300");
+    return response;
+  }
 
   // Login allowed for everyone; dashboard routes protected
   const isLoginPage = pathname === "/login";
@@ -50,5 +59,15 @@ function handleAuth(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/siswa/:path*", "/guru/:path*", "/admin/:path*", "/login"],
+  matcher: [
+    "/dashboard/:path*",
+    "/siswa/:path*",
+    "/guru/:path*",
+    "/admin/:path*",
+    "/login",
+    "/",
+    "/modul",
+    "/berita",
+    "/profil-sekolah",
+  ],
 };

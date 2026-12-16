@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Settings } from "lucide-react";
 import prisma from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 import { Badge } from "@/components/ui";
 import AbsensiManager from "./AbsensiManager";
 import { signMediaReferences } from "@/lib/supabase-storage";
@@ -9,10 +11,14 @@ import { normalizeAttendanceMode } from "@/lib/attendance-shared";
 export const dynamic = "force-dynamic";
 
 export default async function GuruAbsensi() {
+  const session = await getSession();
+  if (!session) redirect("/login?next=/guru/absensi");
+  if (session.role === "ADMIN") redirect("/admin/presensi");
+
   const [sessions, students, locations, setting] = await Promise.all([
     prisma.attendanceSession.findMany({
       orderBy: { date: "desc" },
-      take: 50,
+      take: 10,
       include: {
         attendances: {
           include: { user: { select: { id: true, name: true, kelas: true, identifier: true } } },

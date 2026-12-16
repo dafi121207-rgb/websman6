@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { ModuleInputSchema } from "@/lib/module-input";
 import { InvalidEbookError, validateEbookReference } from "@/lib/ebook-storage";
+import { revalidatePublicContent } from "@/lib/public-cache";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -45,6 +46,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
       pdfUrl,
     },
   });
+  revalidatePublicContent();
   return NextResponse.json({ module: mod });
 }
 
@@ -53,5 +55,6 @@ export async function DELETE(_req: NextRequest, ctx: Ctx) {
   if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   const { id } = await ctx.params;
   await prisma.module.delete({ where: { id } });
+  revalidatePublicContent();
   return NextResponse.json({ ok: true });
 }

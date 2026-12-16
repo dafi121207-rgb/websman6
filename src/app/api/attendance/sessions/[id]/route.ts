@@ -21,7 +21,7 @@ function isNotFound(error: unknown): boolean {
 }
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
-  const user = await requireRole(["GURU", "ADMIN"]);
+  const user = await requireRole(["GURU"]);
   if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const parsed = UpdateSessionSchema.safeParse(await req.json().catch(() => null));
@@ -71,7 +71,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(_req: NextRequest, ctx: Ctx) {
-  const user = await requireRole(["GURU", "ADMIN"]);
+  const user = await requireRole(["GURU"]);
   if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const { id } = await ctx.params;

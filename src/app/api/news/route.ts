@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
+import { revalidatePublicContent } from "@/lib/public-cache";
 
 function slugify(s: string) {
   return s
@@ -36,5 +37,6 @@ export async function POST(req: NextRequest) {
       published: body.published ?? true,
     },
   });
+  revalidatePublicContent();
   return NextResponse.json({ news }, { status: 201 });
 }

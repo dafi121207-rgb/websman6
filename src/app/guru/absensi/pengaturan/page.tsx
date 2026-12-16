@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function PengaturanPresensiPage() {
   const user = await requireRole(["GURU", "ADMIN"]);
   if (!user) redirect("/login?next=/guru/absensi/pengaturan");
+  if (user.role === "ADMIN") redirect("/admin/presensi");
 
   const [setting, locations] = await Promise.all([
     prisma.attendanceSetting.findUnique({ where: { id: "default" } }),
@@ -40,6 +41,7 @@ export default async function PengaturanPresensiPage() {
         initialLocations={locations.map((location) => ({
           id: location.id,
           name: location.name,
+          address: location.address,
           latitude: location.latitude,
           longitude: location.longitude,
           radiusMeters: location.radiusMeters,

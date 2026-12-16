@@ -3,7 +3,7 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { signMediaReferences } from "@/lib/supabase-storage";
-import { FIELD_LAT, FIELD_LNG, FIELD_RADIUS } from "@/lib/school";
+import { FIELD_RADIUS } from "@/lib/school";
 import { generateQrSecret, withoutQrSecret } from "@/lib/attendance";
 
 const CreateSessionSchema = z
@@ -74,8 +74,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const user = await requireRole(["GURU", "ADMIN"]);
-  if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  const user = await requireRole(["GURU"]);
+  if (!user) return NextResponse.json({ error: "Akses hanya untuk Guru" }, { status: 403 });
 
   const parsed = CreateSessionSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -108,6 +108,15 @@ export async function POST(req: NextRequest) {
       })
     )?.defaultMode ??
     "GPS";
+
+  const hasCoordinates = body.targetLat != null && body.targetLng != null;
+  if (mode === "GPS" && !hasCoordinates) {
+    return NextResponse.json(
+      { error: "Pilih tempat kegiatan untuk presensi koordinat." },
+      { status: 400 },
+    );
+  }
+
   const session = await prisma.attendanceSession.create({
     data: {
       title: body.title,
@@ -117,8 +126,8 @@ export async function POST(req: NextRequest) {
       deadline,
       locationName: body.locationName?.trim() || null,
       qrSecret: mode === "QR" ? generateQrSecret() : null,
-      targetLat: body.targetLat ?? FIELD_LAT,
-      targetLng: body.targetLng ?? FIELD_LNG,
+      targetLat: hasCoordinates ? body.targetLat : null,
+      targetLng: hasCoordinates ? body.targetLng : null,
       maxRadiusMeters: body.maxRadiusMeters ?? FIELD_RADIUS,
     },
   });

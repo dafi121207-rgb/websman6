@@ -6,7 +6,7 @@ import { createQrToken } from "@/lib/attendance";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(_req: Request, ctx: Ctx) {
-  const user = await requireRole(["GURU", "ADMIN"]);
+  const user = await requireRole(["GURU"]);
   if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const { id } = await ctx.params;

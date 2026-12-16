@@ -17,6 +17,7 @@ import {
 import { Badge, DoubleBezel, PrimaryButton } from "@/components/ui";
 import type { AttendanceLocationDTO, AttendanceMode } from "@/lib/attendance-shared";
 import { sameClass } from "@/lib/attendance-shared";
+import LocationMapPicker, { type LatLng } from "@/components/LocationMapPicker";
 import QrPresencePanel from "./QrPresencePanel";
 
 type StudentDTO = {
@@ -212,12 +213,20 @@ export default function AbsensiManager({
     mode: AttendanceMode;
     deadlineLocal: string;
     locationId: string;
+    picked: LatLng | null;
+    pickedName: string;
+    pickedRadius: string;
+    showMap: boolean;
   }>({
     title: "",
     kelas: "X-1",
     mode: defaultMode,
     deadlineLocal: "",
     locationId: locations[0]?.id ?? "",
+    picked: null,
+    pickedName: "",
+    pickedRadius: "100",
+    showMap: false,
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -233,6 +242,10 @@ export default function AbsensiManager({
       mode: defaultMode,
       deadlineLocal: nextDefaultDeadline(),
       locationId: locations[0]?.id ?? "",
+      picked: null,
+      pickedName: "",
+      pickedRadius: "100",
+      showMap: false,
     });
     setError(null);
     setOpenModal(true);
@@ -256,8 +269,13 @@ export default function AbsensiManager({
       return;
     }
     const location = locations.find((item) => item.id === form.locationId);
-    if (!location) {
-      setError("Pilih tempat kegiatan terlebih dahulu. Tambahkan tempat di Pengaturan Presensi bila daftar masih kosong.");
+    const pickedRadius = Number(form.pickedRadius);
+    if (form.mode === "GPS" && !location && !form.picked) {
+      setError("Pilih tempat kegiatan atau tandai titiknya di peta untuk presensi koordinat.");
+      return;
+    }
+    if (form.mode === "GPS" && form.picked && (!Number.isFinite(pickedRadius) || pickedRadius < 10 || pickedRadius > 5000)) {
+      setError("Radius titik peta harus antara 10 dan 5.000 meter.");
       return;
     }
     const deadlineDate = new Date(form.deadlineLocal);
@@ -269,6 +287,22 @@ export default function AbsensiManager({
       setError("Tenggat waktu harus di masa depan.");
       return;
     }
+
+    const chosen = form.picked
+      ? {
+          name: form.pickedName.trim() || "Titik peta",
+          lat: form.picked.lat,
+          lng: form.picked.lng,
+          radius: pickedRadius,
+        }
+      : location
+        ? {
+            name: location.name,
+            lat: location.latitude,
+            lng: location.longitude,
+            radius: location.radiusMeters,
+          }
+        : null;
 
     setError(null);
     setLoading(true);
@@ -282,10 +316,10 @@ export default function AbsensiManager({
           isOpen: true,
           mode: form.mode,
           deadline: deadlineDate.toISOString(),
-          locationName: location.name,
-          targetLat: location.latitude,
-          targetLng: location.longitude,
-          maxRadiusMeters: location.radiusMeters,
+          locationName: chosen?.name ?? null,
+          targetLat: chosen?.lat ?? null,
+          targetLng: chosen?.lng ?? null,
+          maxRadiusMeters: chosen?.radius,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -445,7 +479,7 @@ export default function AbsensiManager({
             <div>
               <h3 className="font-extrabold text-base text-slate-900">Buka Sesi Presensi Baru</h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Pilih tempat kegiatan, metode presensi, dan tenggat waktunya.
+                Isi judul, kelas, metode, dan tenggat. Tempat hanya wajib untuk metode koordinat.
               </p>
             </div>
             <button
@@ -459,13 +493,13 @@ export default function AbsensiManager({
 
           {error && <p role="alert" className="mt-3 text-[13px] text-rose-600 font-medium">{error}</p>}
 
-          {locations.length === 0 && (
+          {form.mode === "GPS" && locations.length === 0 && !form.picked && (
             <div className="mt-4 rounded-2xl bg-amber-50 p-3.5 text-xs text-amber-800 ring-1 ring-amber-200">
-              Belum ada tempat kegiatan yang tersimpan.{" "}
+              Belum ada tempat tersimpan. Tandai titiknya langsung di peta di bawah, atau simpan tempat tetap di{" "}
               <Link href="/guru/absensi/pengaturan" className="font-bold underline">
-                Tambahkan tempat di Pengaturan Presensi
-              </Link>{" "}
-              terlebih dahulu.
+                Pengaturan Presensi
+              </Link>
+              . Presensi QR tidak membutuhkan tempat.
             </div>
           )}
 
@@ -491,25 +525,86 @@ export default function AbsensiManager({
               />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="session-location" className="text-xs font-semibold text-slate-600 block mb-1">Tempat / Lokasi Kegiatan</label>
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="session-location" className="text-xs font-semibold text-slate-600">
+                  Tempat / Lokasi Kegiatan{" "}
+                  {form.mode === "QR" && <span className="font-normal text-slate-400">(opsional)</span>}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, showMap: !form.showMap })}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                >
+                  <MapPin size={12} />
+                  {form.showMap ? "Tutup peta" : form.picked ? "Ubah titik peta" : "Tandai di peta"}
+                </button>
+              </div>
               <select
                 id="session-location"
-                value={form.locationId}
-                onChange={(e) => setForm({ ...form, locationId: e.target.value })}
-                disabled={locations.length === 0}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 ring-1 ring-slate-200 outline-none text-sm focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                value={form.picked ? "__picked__" : form.locationId}
+                onChange={(e) => {
+                  if (e.target.value === "__picked__") return;
+                  setForm({ ...form, locationId: e.target.value, picked: null });
+                }}
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-50 ring-1 ring-slate-200 outline-none text-sm focus:ring-2 focus:ring-blue-500"
               >
-                {locations.length === 0 && <option value="">Belum ada tempat tersimpan</option>}
+                {form.mode === "QR" && <option value="">Tanpa tempat (khusus QR)</option>}
+                {locations.length === 0 && form.mode === "GPS" && <option value="">Belum ada tempat tersimpan</option>}
+                {form.picked && <option value="__picked__">Titik dari peta</option>}
                 {locations.map((location) => (
                   <option key={location.id} value={location.id}>
                     {location.name} (radius {Math.round(location.radiusMeters)} m)
                   </option>
                 ))}
               </select>
-              {selectedLocation && (
+              {selectedLocation && !form.picked && (
                 <p className="mt-1 font-mono text-[11px] text-slate-400">
                   {selectedLocation.latitude}, {selectedLocation.longitude}
                 </p>
+              )}
+              {form.showMap && (
+                <div className="mt-2 rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+                  <LocationMapPicker
+                    value={form.picked}
+                    radiusMeters={Number(form.pickedRadius) || 100}
+                    heightClass="h-56"
+                    onChange={(coords) => setForm((current) => ({ ...current, picked: coords }))}
+                    onAddress={(address) =>
+                      setForm((current) => ({
+                        ...current,
+                        pickedName: current.pickedName.trim() === "" ? address : current.pickedName,
+                      }))
+                    }
+                  />
+                  {form.picked && (
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor="picked-name" className="mb-1 block text-xs font-semibold text-slate-600">
+                          Nama titik
+                        </label>
+                        <input
+                          id="picked-name"
+                          value={form.pickedName}
+                          onChange={(e) => setForm({ ...form, pickedName: e.target.value })}
+                          placeholder="mis. Lapangan Voli"
+                          className="w-full rounded-xl bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor="picked-radius" className="mb-1 block text-xs font-semibold text-slate-600">
+                          Radius (meter)
+                        </label>
+                        <input
+                          id="picked-radius"
+                          value={form.pickedRadius}
+                          onChange={(e) => setForm({ ...form, pickedRadius: e.target.value })}
+                          inputMode="numeric"
+                          className="w-full rounded-xl bg-slate-50 px-3 py-2 text-sm ring-1 ring-slate-200 outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
             <div>
@@ -588,7 +683,7 @@ export default function AbsensiManager({
             >
               Batal
             </button>
-            <PrimaryButton onClick={create} disabled={loading || locations.length === 0}>
+            <PrimaryButton onClick={create} disabled={loading}>
               {loading ? "Menyimpan..." : "Aktifkan Sesi Sekarang"}
             </PrimaryButton>
           </div>
@@ -649,8 +744,8 @@ export default function AbsensiManager({
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <MapPin size={13} />
-                        {s.locationName ?? "Lokasi kegiatan"}
-                        {s.mode === "GPS" && ` · radius ${Math.round(s.maxRadiusMeters)} m`}
+                        {s.locationName ?? (s.mode === "QR" ? "Tanpa tempat (QR)" : "Lokasi kegiatan")}
+                        {s.mode === "GPS" && s.targetLat != null && ` · radius ${Math.round(s.maxRadiusMeters)} m`}
                       </span>
                     </p>
                     <DeadlineEditor

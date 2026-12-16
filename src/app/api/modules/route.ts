@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { ModuleInputSchema } from "@/lib/module-input";
 import { InvalidEbookError, validateEbookReference } from "@/lib/ebook-storage";
+import { revalidatePublicContent } from "@/lib/public-cache";
 
 export async function GET() {
   const modules = await prisma.module.findMany({
@@ -37,5 +38,6 @@ export async function POST(req: NextRequest) {
       order: (last?.order ?? 0) + 1,
     },
   });
+  revalidatePublicContent();
   return NextResponse.json({ module: mod }, { status: 201 });
 }

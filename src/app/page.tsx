@@ -9,16 +9,12 @@ import NewsRows from "@/components/NewsRows";
 import ReflectiveCreatorCard from "@/components/reflective-card/ReflectiveCreatorCard";
 import { CREATORS } from "@/data/creators";
 import { ACHIEVEMENTS, SCHOOL_PHOTOS } from "@/data/school-gallery";
-import prisma from "@/lib/prisma";
+import { getLandingData } from "@/lib/public-data";
 
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
-  const [profile, modules, news] = await Promise.all([
-    prisma.schoolProfile.findUnique({ where: { id: "sman6garut" } }),
-    prisma.module.findMany({ orderBy: [{ order: "asc" }, { createdAt: "asc" }], take: 3 }),
-    prisma.news.findMany({ where: { published: true }, orderBy: { createdAt: "desc" }, take: 3 }),
-  ]);
+  const { profile, modules, news } = await getLandingData();
   return <PublicShell>
     <main id="main-content" className="public-main">
       <SchoolVideoHero tagline={profile?.tagline ?? "Mandiri, kompetitif, dan berwawasan lingkungan"} />
