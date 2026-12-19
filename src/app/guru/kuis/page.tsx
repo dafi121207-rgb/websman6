@@ -1,12 +1,18 @@
+import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { Badge } from "@/components/ui";
 import QuizManager from "./QuizManager";
 
 export const dynamic = "force-dynamic";
 
 export default async function GuruKuis() {
+  const session = await requireRole(["GURU", "ADMIN"]);
+  if (!session) redirect("/login?next=/guru/kuis");
+
   const [quizzes, modules] = await Promise.all([
     prisma.quiz.findMany({
+      where: session.role === "GURU" ? { teacherId: session.id } : undefined,
       orderBy: { title: "asc" },
       include: {
         module: { select: { title: true } },

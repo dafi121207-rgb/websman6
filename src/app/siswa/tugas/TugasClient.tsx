@@ -118,7 +118,9 @@ export default function TugasClient({ assignments }: { assignments: AssignmentDT
       )}
 
       {assignments.map((a) => {
-        const overdue = new Date(a.dueDate) < new Date() && !a.submission;
+        const isPastDue = new Date(a.dueDate) < new Date();
+        const overdue = isPastDue && (!a.submission || a.submission.status === "REJECTED");
+        const canUpload = !isPastDue && (!a.submission || a.submission.status === "REJECTED");
         return (
           <div key={a.id} className="glass-shell ring-1 ring-black/5">
             <div className="bezel-core p-5">
@@ -140,7 +142,19 @@ export default function TugasClient({ assignments }: { assignments: AssignmentDT
                 Tenggat: {new Date(a.dueDate).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
               </p>
 
-              {!a.submission && (
+              {overdue && (
+                <p className="mt-3 text-[12px] font-medium text-rose-600">
+                  Tenggat pengumpulan tugas sudah berakhir.
+                </p>
+              )}
+
+              {a.submission?.status === "REJECTED" && !isPastDue && (
+                <p className="mt-3 text-[12px] font-medium text-amber-700">
+                  Tugas perlu diperbaiki. Silakan unggah ulang sebelum tenggat.
+                </p>
+              )}
+
+              {canUpload && (
                 <div className="mt-4 space-y-2.5">
                   <input
                     type="text"

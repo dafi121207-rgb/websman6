@@ -7,8 +7,9 @@ function toCsv(rows: string[][]): string {
     .map((row) =>
       row
         .map((cell) => {
-          const s = String(cell ?? "");
-          return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+          const raw = String(cell ?? "");
+          const safe = /^[=+@\t\r]/.test(raw) ? "'" + raw : raw;
+          return /[";,\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
         })
         .join(";")
     )
@@ -20,9 +21,19 @@ export async function GET(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const type = req.nextUrl.searchParams.get("type") ?? "nilai";
+  const kelasFilter = req.nextUrl.searchParams.get("kelas")?.trim() || null;
 
   if (type === "absensi") {
+    const includeCoords =
+      session.role === "ADMIN" && req.nextUrl.searchParams.get("includeCoords") === "1";
+
     const sessions = await prisma.attendanceSession.findMany({
+      where: {
+        ...(session.role === "GURU"
+          ? { OR: [{ teacherId: session.id }, { teacherId: null }] }
+          : {}),
+        ...(kelasFilter ? { kelas: kelasFilter } : {}),
+      },
       include: {
         attendances: {
           include: { user: { select: { name: true, kelas: true } } },
@@ -30,18 +41,25 @@ export async function GET(req: NextRequest) {
       },
       orderBy: { date: "desc" },
     });
-    const rows: string[][] = [["Judul Sesi", "Kelas", "Nama Siswa", "Status", "Waktu Check-In", "Lat", "Lng"]];
+
+    const header = includeCoords
+      ? ["Judul Sesi", "Kelas", "Nama Siswa", "Status", "Waktu Check-In", "Lat", "Lng"]
+      : ["Judul Sesi", "Kelas", "Nama Siswa", "Status", "Waktu Check-In"];
+    const rows: string[][] = [header];
+
     for (const s of sessions) {
       for (const a of s.attendances) {
-        rows.push([
+        const row = [
           s.title,
           s.kelas,
           a.user.name,
           a.status,
           new Date(a.createdAt).toLocaleString("id-ID"),
-          String(a.userLat ?? ""),
-          String(a.userLng ?? ""),
-        ]);
+        ];
+        if (includeCoords) {
+          row.push(String(a.userLat ?? ""), String(a.userLng ?? ""));
+        }
+        rows.push(row);
       }
     }
     const csv = "\uFEFF" + toCsv(rows);
@@ -49,23 +67,64 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": 'attachment; filename="rekap-absensi-pjok.csv"',
+        "Cache-Control": "no-store",
       },
     });
   }
 
   // default: nilai (kuis + tugas)
-  const [users, attempts, submissions] = await Promise.all([
-    prisma.user.findMany({ where: { role: "SISWA" }, orderBy: [{ kelas: "asc" }, { name: "asc" }] }),
-    prisma.quizAttempt.findMany({ include: { quiz: { select: { title: true } } } }),
-    prisma.submission.findMany({ include: { assignment: { select: { title: true } } } }),
+  const [attempts, submissions] = await Promise.all([
+    prisma.quizAttempt.findMany({
+      where: {
+        ...(session.role === "GURU" ? { quiz: { teacherId: session.id } } : {}),
+        ...(kelasFilter ? { user: { kelas: kelasFilter } } : {}),
+      },
+      include: {
+        quiz: { select: { title: true } },
+        user: { select: { id: true, name: true, kelas: true } },
+      },
+    }),
+    prisma.submission.findMany({
+      where: {
+        ...(session.role === "GURU"
+          ? { assignment: { OR: [{ teacherId: session.id }, { teacherId: null }] } }
+          : {}),
+        ...(kelasFilter ? { user: { kelas: kelasFilter } } : {}),
+      },
+      include: {
+        assignment: { select: { title: true } },
+        user: { select: { id: true, name: true, kelas: true } },
+      },
+    }),
   ]);
+
+  const studentsById = new Map<string, { id: string; name: string; kelas: string | null }>();
+  const attemptsByUser = new Map<string, typeof attempts>();
+  for (const a of attempts) {
+    studentsById.set(a.user.id, a.user);
+    const list = attemptsByUser.get(a.user.id) ?? [];
+    list.push(a);
+    attemptsByUser.set(a.user.id, list);
+  }
+  const submissionsByUser = new Map<string, typeof submissions>();
+  for (const s of submissions) {
+    studentsById.set(s.user.id, s.user);
+    const list = submissionsByUser.get(s.user.id) ?? [];
+    list.push(s);
+    submissionsByUser.set(s.user.id, list);
+  }
+
+  const users = [...studentsById.values()].sort((a, b) => {
+    const k = (a.kelas ?? "").localeCompare(b.kelas ?? "", "id");
+    return k !== 0 ? k : a.name.localeCompare(b.name, "id");
+  });
 
   const rows: string[][] = [["Nama Siswa", "Kelas", "Jenis", "Tugas/Kuis", "Nilai/Skor", "Status"]];
   for (const u of users) {
-    for (const a of attempts.filter((x) => x.userId === u.id)) {
+    for (const a of attemptsByUser.get(u.id) ?? []) {
       rows.push([u.name, u.kelas ?? "", "Kuis", a.quiz.title, String(a.score), a.isPassed ? "LULUS" : "GAGAL"]);
     }
-    for (const s of submissions.filter((x) => x.userId === u.id)) {
+    for (const s of submissionsByUser.get(u.id) ?? []) {
       rows.push([
         u.name,
         u.kelas ?? "",
@@ -80,6 +139,7 @@ export async function GET(req: NextRequest) {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": 'attachment; filename="rekap-nilai-pjok.csv"',
+      "Cache-Control": "no-store",
     },
   });
 }

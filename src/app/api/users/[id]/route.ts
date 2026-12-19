@@ -23,10 +23,22 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     );
   }
 
+  const existing = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, identifier: true, role: true },
+  });
+  if (!existing) {
+    return NextResponse.json({ error: "Akun tidak ditemukan" }, { status: 404 });
+  }
+
+  const cleanIdentifier = String(identifier).trim();
+  const cleanRole = String(role).trim();
+  const hasNewPassword = Boolean(password && String(password).trim().length > 0);
+
   // Cek duplikasi identifier di akun lain
   const conflict = await prisma.user.findFirst({
     where: {
-      identifier: String(identifier).trim(),
+      identifier: cleanIdentifier,
       NOT: { id },
     },
     select: { id: true },
@@ -44,15 +56,23 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     role: string;
     kelas?: string | null;
     password?: string;
+    tokenVersion?: { increment: number };
   } = {
-    identifier: String(identifier).trim(),
+    identifier: cleanIdentifier,
     name: String(name).trim(),
-    role: String(role).trim(),
-    kelas: role === "SISWA" ? (kelas || null) : null,
+    role: cleanRole,
+    kelas: cleanRole === "SISWA" ? (kelas || null) : null,
   };
 
-  if (password && String(password).trim().length > 0) {
+  if (hasNewPassword) {
     updateData.password = await bcrypt.hash(String(password).trim(), 10);
+  }
+  if (
+    hasNewPassword ||
+    cleanRole !== existing.role ||
+    cleanIdentifier !== existing.identifier
+  ) {
+    updateData.tokenVersion = { increment: 1 };
   }
 
   try {

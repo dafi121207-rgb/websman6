@@ -26,16 +26,19 @@ model User {
   password   String
   role       String   @default("SISWA")
   avatarUrl  String?
-  kelas      String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  kelas        String?
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  attendances    Attendance[]
-  submissions    Submission[]
-  quizAttempts   QuizAttempt[]
-  quizSessions QuizSession[]
-  websiteFeedback WebsiteFeedback?
-  createdQuizzes Quiz[]        @relation("TeacherQuizzes")
+  attendances        Attendance[]
+  submissions        Submission[]
+  quizAttempts       QuizAttempt[]
+  quizSessions       QuizSession[]
+  websiteFeedback    WebsiteFeedback?
+  createdQuizzes     Quiz[]              @relation("TeacherQuizzes")
+  createdAssignments Assignment[]        @relation("TeacherAssignments")
+  attendanceSessions AttendanceSession[] @relation("TeacherAttendanceSessions")
 
   @@map("users")
 }
@@ -85,6 +88,7 @@ model Module {
 
 model AttendanceSession {
   id              String    @id @default(uuid())
+  teacherId       String?
   title           String
   kelas           String
   date            DateTime  @default(now())
@@ -97,6 +101,7 @@ model AttendanceSession {
   targetLng       Float?
   maxRadiusMeters Float     @default(100.0)
 
+  teacher     User?        @relation("TeacherAttendanceSessions", fields: [teacherId], references: [id], onDelete: SetNull)
   attendances Attendance[]
 
   @@index([date])
@@ -193,11 +198,13 @@ model QuizAttempt {
 model Assignment {
   id          String   @id @default(uuid())
   moduleId    String
+  teacherId   String?
   title       String
   instruction String   @db.Text
   dueDate     DateTime
 
   module      Module       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  teacher     User?        @relation("TeacherAssignments", fields: [teacherId], references: [id], onDelete: SetNull)
   submissions Submission[]
 
   @@map("assignments")
@@ -216,6 +223,7 @@ model Submission {
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
   user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([assignmentId, userId])
   @@map("submissions")
 }
 

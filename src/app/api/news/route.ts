@@ -13,9 +13,13 @@ function slugify(s: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const onlyPublished = req.nextUrl.searchParams.get("all") !== "1";
+  const wantsAll = req.nextUrl.searchParams.get("all") === "1";
+  if (wantsAll) {
+    const user = await requireRole(["GURU", "ADMIN"]);
+    if (!user) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  }
   const news = await prisma.news.findMany({
-    where: onlyPublished ? { published: true } : {},
+    where: wantsAll ? {} : { published: true },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json({ news });

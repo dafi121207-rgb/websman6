@@ -103,9 +103,9 @@ export async function POST(req: NextRequest) {
       async (tx) => {
         const existing = await tx.user.findMany({
           where: { identifier: { in: hashed.map((h) => h.data.identifier) } },
-          select: { identifier: true },
+          select: { identifier: true, role: true },
         });
-        const inDb = new Set(existing.map((u) => u.identifier));
+        const roleInDb = new Map(existing.map((u) => [u.identifier, u.role]));
 
         const toCreate: {
           identifier: string;
@@ -117,8 +117,8 @@ export async function POST(req: NextRequest) {
         }[] = [];
 
         for (const { data, password, hash } of hashed) {
-          const already = inDb.has(data.identifier);
-          if (already) {
+          const prevRole = roleInDb.get(data.identifier);
+          if (prevRole !== undefined) {
             await tx.user.update({
               where: { identifier: data.identifier },
               data: {
@@ -126,6 +126,9 @@ export async function POST(req: NextRequest) {
                 role: data.role,
                 kelas: data.kelas,
                 ...(data.email ? { email: data.email } : {}),
+                ...(prevRole !== data.role
+                  ? { tokenVersion: { increment: 1 } }
+                  : {}),
               },
             });
             updated += 1;

@@ -61,10 +61,20 @@ export async function POST(req: NextRequest) {
     }
     const assignment = await prisma.assignment.findUnique({
       where: { id: request.assignmentId },
-      select: { id: true },
+      select: { id: true, dueDate: true },
     });
     if (!assignment) {
       return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
+    }
+    if (Date.now() > assignment.dueDate.getTime()) {
+      return NextResponse.json({ error: "Tenggat pengumpulan tugas sudah berakhir." }, { status: 403 });
+    }
+    const existing = await prisma.submission.findUnique({
+      where: { assignmentId_userId: { assignmentId: request.assignmentId, userId: student.id } },
+      select: { status: true },
+    });
+    if (existing && existing.status !== "REJECTED") {
+      return NextResponse.json({ error: "Kamu sudah mengumpulkan tugas ini." }, { status: 409 });
     }
     const path = `submissions/${student.id}/${crypto.randomUUID()}.${EXTENSIONS[request.contentType]}`;
     try {

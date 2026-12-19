@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
@@ -32,10 +33,27 @@ export async function POST(req: NextRequest) {
   const { assignmentId, storagePath, notes } = parsed.data;
   const assignment = await prisma.assignment.findUnique({
     where: { id: assignmentId },
-    select: { id: true },
+    select: { id: true, dueDate: true },
   });
   if (!assignment) {
     return NextResponse.json({ error: "Tugas tidak ditemukan." }, { status: 404 });
+  }
+  if (Date.now() > assignment.dueDate.getTime()) {
+    return NextResponse.json(
+      { error: "Tenggat pengumpulan tugas sudah berakhir." },
+      { status: 403 },
+    );
+  }
+
+  const existing = await prisma.submission.findUnique({
+    where: { assignmentId_userId: { assignmentId, userId: session.id } },
+    select: { id: true, status: true },
+  });
+  if (existing && existing.status !== "REJECTED") {
+    return NextResponse.json(
+      { error: "Kamu sudah mengumpulkan tugas ini." },
+      { status: 409 },
+    );
   }
 
   try {
@@ -48,16 +66,41 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const submission = await prisma.submission.create({
-    data: {
-      assignmentId,
-      userId: session.id,
-      mediaUrl: `storage://school-media/${storagePath}`,
-      notes: notes || null,
-      status: "PENDING",
-    },
-  });
-  return NextResponse.json({ submission }, { status: 201 });
+  const mediaUrl = `storage://school-media/${storagePath}`;
+  if (existing) {
+    const submission = await prisma.submission.update({
+      where: { id: existing.id },
+      data: {
+        mediaUrl,
+        notes: notes || null,
+        status: "PENDING",
+        score: null,
+        createdAt: new Date(),
+      },
+    });
+    return NextResponse.json({ submission });
+  }
+
+  try {
+    const submission = await prisma.submission.create({
+      data: {
+        assignmentId,
+        userId: session.id,
+        mediaUrl,
+        notes: notes || null,
+        status: "PENDING",
+      },
+    });
+    return NextResponse.json({ submission }, { status: 201 });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return NextResponse.json(
+        { error: "Kamu sudah mengumpulkan tugas ini." },
+        { status: 409 },
+      );
+    }
+    throw error;
+  }
 }
 
 export async function GET() {
@@ -66,7 +109,12 @@ export async function GET() {
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
   }
 
+  // Tugas lama sebelum kolom teacherId ditambahkan (null) tetap dapat diakses guru.
   const submissions = await prisma.submission.findMany({
+    where:
+      session.role === "GURU"
+        ? { assignment: { OR: [{ teacherId: session.id }, { teacherId: null }] } }
+        : undefined,
     orderBy: { createdAt: "desc" },
     include: {
       user: { select: { id: true, name: true, kelas: true } },

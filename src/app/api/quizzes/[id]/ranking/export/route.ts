@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
+import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
 import { formatQuizDuration, getQuizRanking } from "@/lib/quiz-ranking";
 
@@ -14,6 +15,13 @@ export async function GET(req: NextRequest, ctx: Ctx) {
   }
 
   const { id } = await ctx.params;
+  if (session.role === "GURU") {
+    const owner = await prisma.quiz.findUnique({ where: { id }, select: { teacherId: true } });
+    if (!owner) return NextResponse.json({ error: "Kuis tidak ditemukan" }, { status: 404 });
+    if (owner.teacherId !== session.id) {
+      return NextResponse.json({ error: "Akses ditolak: kuis ini milik guru lain." }, { status: 403 });
+    }
+  }
   const scope = req.nextUrl.searchParams.get("scope") === "top10" ? "top10" : "all";
   const data = await getQuizRanking(id, { currentUserId: session.id, maskNames: false });
   if (!data) {

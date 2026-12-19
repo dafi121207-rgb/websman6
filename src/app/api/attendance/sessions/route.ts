@@ -40,6 +40,10 @@ export async function GET() {
   }
 
   const sessions = await prisma.attendanceSession.findMany({
+    where:
+      session.role === "GURU"
+        ? { OR: [{ teacherId: session.id }, { teacherId: null }] }
+        : undefined,
     orderBy: { date: "desc" },
     take: 50,
     include: {
@@ -119,6 +123,7 @@ export async function POST(req: NextRequest) {
 
   const session = await prisma.attendanceSession.create({
     data: {
+      teacherId: user.id,
       title: body.title,
       kelas: body.kelas,
       isOpen: body.isOpen ?? true,

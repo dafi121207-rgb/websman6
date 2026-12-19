@@ -41,6 +41,7 @@ export async function POST(req: NextRequest) {
       name: user.name,
       role: user.role as "ADMIN" | "GURU" | "SISWA",
       kelas: user.kelas,
+      tokenVersion: user.tokenVersion,
     });
 
     const res = NextResponse.json({ ok: true, role: user.role });

@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
+import { requireRole } from "@/lib/auth";
 import { Badge } from "@/components/ui";
 import PenilaianClient from "./PenilaianClient";
 import { signMediaReferences } from "@/lib/supabase-storage";
@@ -6,7 +8,14 @@ import { signMediaReferences } from "@/lib/supabase-storage";
 export const dynamic = "force-dynamic";
 
 export default async function GuruPenilaian() {
+  const session = await requireRole(["GURU", "ADMIN"]);
+  if (!session) redirect("/login?next=/guru/penilaian");
+
   const submissions = await prisma.submission.findMany({
+    where:
+      session.role === "GURU"
+        ? { assignment: { OR: [{ teacherId: session.id }, { teacherId: null }] } }
+        : undefined,
     orderBy: [{ status: "asc" }, { createdAt: "desc" }],
     include: {
       user: { select: { name: true, kelas: true } },

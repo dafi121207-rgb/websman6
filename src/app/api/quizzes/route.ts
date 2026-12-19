@@ -8,6 +8,7 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const quizzes = await prisma.quiz.findMany({
+    where: session.role === "GURU" ? { teacherId: session.id } : undefined,
     orderBy: { title: "asc" },
     include: {
       module: { select: { title: true, category: true } },

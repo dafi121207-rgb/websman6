@@ -42,6 +42,7 @@ export async function POST(req: NextRequest) {
   const assignment = await prisma.assignment.create({
     data: {
       moduleId: body.moduleId,
+      teacherId: user.id,
       title: body.title,
       instruction: body.instruction,
       dueDate: body.dueDate ? new Date(body.dueDate) : new Date(Date.now() + 7 * 86400000),
