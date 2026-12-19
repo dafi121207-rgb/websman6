@@ -13,15 +13,8 @@ export async function middleware(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   const session = await verifySession(token);
 
-  // Login allowed for everyone; dashboard routes protected
-  const isLoginPage = pathname === "/login";
+  // Dashboard routes protected; /login verifies session against DB in page.tsx
   const protectedPrefix = ["/dashboard"];
-
-  if (isLoginPage && session) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
 
   if (protectedPrefix.some((p) => pathname.startsWith(p))) {
     if (!session) return handleAuth(req);
@@ -50,5 +43,5 @@ function handleAuth(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/siswa/:path*", "/guru/:path*", "/admin/:path*", "/login"],
+  matcher: ["/dashboard/:path*", "/siswa/:path*", "/guru/:path*", "/admin/:path*"],
 };
