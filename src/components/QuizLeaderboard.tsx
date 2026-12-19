@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import {
+  AlertTriangle,
   ArrowLeft,
   ChevronDown,
   ChevronUp,
@@ -13,16 +14,20 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui";
 import RankCrown from "@/components/RankCrown";
+import { formatFocusBadge, formatFocusEventTime, formatFocusEventType } from "@/lib/quiz-focus";
 import { formatQuizDuration, type QuizRankingData, type QuizRankingEntry } from "@/lib/quiz-ranking";
 import QuizPosterDownloadButton from "@/components/QuizPosterDownloadButton";
 
 function RankingRow({
   row,
   animateTopTen = false,
+  showFocusNotes = false,
 }: {
   row: QuizRankingEntry;
   animateTopTen?: boolean;
+  showFocusNotes?: boolean;
 }) {
+  const focusCount = row.tabSwitchCount ?? 0;
   return (
     <li
       data-rank-row={animateTopTen ? "top10" : undefined}
@@ -48,6 +53,12 @@ function RankingRow({
             <span className="text-xs font-normal text-slate-500">({row.kelas})</span>
           )}
           {row.isCurrentUser && <Badge tone="blue">Kamu</Badge>}
+          {showFocusNotes && focusCount > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+              <AlertTriangle size={11} aria-hidden="true" />
+              {formatFocusBadge(focusCount)}
+            </span>
+          )}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-xs tabular-nums text-slate-500">
           <Clock3 size={12} aria-hidden="true" />
@@ -70,6 +81,7 @@ export default function QuizLeaderboard({
   emptyCtaLabel,
   showStudentBanner = false,
   showExportExcel = false,
+  showFocusNotes = false,
 }: {
   data: QuizRankingData;
   backHref: string;
@@ -78,6 +90,7 @@ export default function QuizLeaderboard({
   emptyCtaLabel?: string;
   showStudentBanner?: boolean;
   showExportExcel?: boolean;
+  showFocusNotes?: boolean;
 }) {
   const [showAll, setShowAll] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
@@ -87,6 +100,9 @@ export default function QuizLeaderboard({
   const topTen = entries.filter((row) => row.rank <= 10);
   const topTenRest = topTen.filter((row) => row.rank > 3);
   const others = entries.filter((row) => row.rank > 10);
+  const flaggedEntries = showFocusNotes
+    ? entries.filter((row) => (row.tabSwitchCount ?? 0) > 0)
+    : [];
 
   useEffect(() => {
     if (!rootRef.current || entries.length === 0) return;
@@ -279,6 +295,14 @@ export default function QuizLeaderboard({
                                 <Badge tone="blue">Kamu</Badge>
                               </p>
                             )}
+                            {showFocusNotes && (row.tabSwitchCount ?? 0) > 0 && (
+                              <p className="mt-1.5">
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                                  <AlertTriangle size={10} aria-hidden="true" />
+                                  {formatFocusBadge(row.tabSwitchCount ?? 0)}
+                                </span>
+                              </p>
+                            )}
                             <p className="mt-2 text-lg font-bold tabular-nums text-[#17324d] sm:text-2xl">
                               {row.score}
                               <span className="block text-xs font-normal text-slate-500">poin</span>
@@ -327,7 +351,12 @@ export default function QuizLeaderboard({
               </div>
               <ol className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-[#dfe5e8] bg-white">
                 {topTenRest.map((row) => (
-                  <RankingRow key={row.id} row={row} animateTopTen />
+                  <RankingRow
+                    key={row.id}
+                    row={row}
+                    animateTopTen
+                    showFocusNotes={showFocusNotes}
+                  />
                 ))}
               </ol>
             </section>
@@ -364,10 +393,64 @@ export default function QuizLeaderboard({
               {showAll && (
                 <ol className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-[#dfe5e8] bg-white">
                   {others.map((row) => (
-                    <RankingRow key={row.id} row={row} />
+                    <RankingRow
+                      key={row.id}
+                      row={row}
+                      showFocusNotes={showFocusNotes}
+                    />
                   ))}
                 </ol>
               )}
+            </section>
+          )}
+
+          {showFocusNotes && flaggedEntries.length > 0 && (
+            <section
+              aria-labelledby="focus-notes-title"
+              className="mt-8 rounded-xl border border-amber-200 bg-amber-50/70 p-5"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <h2 id="focus-notes-title" className="text-base font-bold text-amber-950">
+                    Catatan Keluar Tab ({flaggedEntries.length} siswa)
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-amber-900/90">
+                    Catatan ini hanya indikator untuk pemeriksaan guru (bisa dipicu notifikasi atau panggilan), bukan bukti otomatis kecurangan dan tidak mengubah nilai siswa.
+                  </p>
+                </div>
+              </div>
+              <ul className="mt-4 divide-y divide-amber-200/80 rounded-xl border border-amber-200 bg-white">
+                {flaggedEntries.map((row) => (
+                  <li key={row.id} className="px-4 py-3 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-slate-900">
+                        {row.displayName}
+                        {row.kelas && (
+                          <span className="ml-1.5 text-xs font-normal text-slate-500">
+                            ({row.kelas})
+                          </span>
+                        )}
+                      </p>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                        {formatFocusBadge(row.tabSwitchCount ?? 0)}
+                      </span>
+                    </div>
+                    {(row.focusEvents?.length ?? 0) > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {row.focusEvents?.map((event, idx) => (
+                          <li
+                            key={`${event.at}-${idx}`}
+                            className="rounded-lg bg-slate-50 px-2 py-1 text-[11px] text-slate-700 ring-1 ring-slate-200 tabular-nums"
+                          >
+                            {formatFocusEventTime(event.at)} WIB · {formatFocusEventType(event.type)}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
         </>

@@ -27,6 +27,7 @@ export type QuizMetaDTO = {
 
 export type AttemptResultDTO = {
   durationSeconds?: number;
+  tabSwitchCount?: number;
   score: number;
   isPassed: boolean;
   passScore: number;

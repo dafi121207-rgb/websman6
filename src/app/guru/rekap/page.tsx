@@ -1,5 +1,6 @@
 import prisma from "@/lib/prisma";
 import { Badge, DoubleBezel, PrimaryButton, statusBadgeTone } from "@/components/ui";
+import { formatFocusBadge } from "@/lib/quiz-focus";
 import { Download } from "lucide-react";
 import { EmptyState } from "@/components/PageStates";
 
@@ -65,7 +66,12 @@ export default async function GuruRekap() {
               <p className="text-[13px] font-semibold text-slate-700 truncate">
                 {a.user.name} <span className="font-normal text-slate-400">· {a.quiz.title}</span>
               </p>
-              <Badge tone={statusBadgeTone(a.isPassed ? "LULUS" : "GAGAL")}>{a.score}</Badge>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {a.tabSwitchCount > 0 && (
+                  <Badge tone="amber">{formatFocusBadge(a.tabSwitchCount)}</Badge>
+                )}
+                <Badge tone={statusBadgeTone(a.isPassed ? "LULUS" : "GAGAL")}>{a.score}</Badge>
+              </div>
             </div>
           ))}
           {attempts.length === 0 && <EmptyState title="Belum ada hasil kuis" description="Nilai akan muncul setelah siswa menyelesaikan kuis." />}

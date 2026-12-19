@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
+import { formatFocusSummary, parseFocusEvents } from "@/lib/quiz-focus";
 
 function toCsv(rows: string[][]): string {
   return rows
@@ -119,10 +120,14 @@ export async function GET(req: NextRequest) {
     return k !== 0 ? k : a.name.localeCompare(b.name, "id");
   });
 
-  const rows: string[][] = [["Nama Siswa", "Kelas", "Jenis", "Tugas/Kuis", "Nilai/Skor", "Status"]];
+  const rows: string[][] = [["Nama Siswa", "Kelas", "Jenis", "Tugas/Kuis", "Nilai/Skor", "Status", "Catatan Kuis"]];
   for (const u of users) {
     for (const a of attemptsByUser.get(u.id) ?? []) {
-      rows.push([u.name, u.kelas ?? "", "Kuis", a.quiz.title, String(a.score), a.isPassed ? "LULUS" : "GAGAL"]);
+      const note =
+        a.tabSwitchCount > 0
+          ? formatFocusSummary(a.tabSwitchCount, parseFocusEvents(a.focusEvents))
+          : "-";
+      rows.push([u.name, u.kelas ?? "", "Kuis", a.quiz.title, String(a.score), a.isPassed ? "LULUS" : "GAGAL", note]);
     }
     for (const s of submissionsByUser.get(u.id) ?? []) {
       rows.push([
@@ -132,6 +137,7 @@ export async function GET(req: NextRequest) {
         s.assignment.title,
         String(s.score ?? "-"),
         s.status,
+        "-",
       ]);
     }
   }

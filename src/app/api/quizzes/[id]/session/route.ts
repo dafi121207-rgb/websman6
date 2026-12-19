@@ -8,7 +8,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{id:s
  const quiz = await prisma.quiz.findUnique({where:{id},include:{_count:{select:{questions:true}}}});
  if (!quiz || !quiz._count.questions) return NextResponse.json({error:"Kuis belum tersedia."},{status:404});
  const session = await prisma.quizSession.upsert({where:{quizId_userId:{quizId:id,userId:user.id}},update:{},create:{quizId:id,userId:user.id,expiresAt:new Date(Date.now()+quiz.durationMin*60000)}});
- return NextResponse.json({...session,serverNow:Date.now(),answers:JSON.parse(session.answers)});
+ return NextResponse.json({
+   id: session.id,
+   quizId: session.quizId,
+   startedAt: session.startedAt,
+   expiresAt: session.expiresAt,
+   serverNow: Date.now(),
+   answers: JSON.parse(session.answers),
+   tabSwitchCount: session.tabSwitchCount,
+ });
 }
 export async function PUT(req: NextRequest, {params}: {params:Promise<{id:string}>}) {
  const user=await requireRole(["SISWA"]);

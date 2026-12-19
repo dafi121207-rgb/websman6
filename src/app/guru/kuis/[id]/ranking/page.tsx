@@ -30,6 +30,7 @@ export default async function GuruQuizRankingPage({
       backLabel="Kelola kuis"
       showStudentBanner={false}
       showExportExcel
+      showFocusNotes
     />
   );
 }

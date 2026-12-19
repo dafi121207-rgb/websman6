@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
+import { formatFocusSummary } from "@/lib/quiz-focus";
 import { formatQuizDuration, getQuizRanking } from "@/lib/quiz-ranking";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -42,6 +43,8 @@ export async function GET(req: NextRequest, ctx: Ctx) {
     { header: "Status", key: "status", width: 12 },
     { header: "Waktu Pengerjaan", key: "duration", width: 18 },
     { header: "Durasi (Detik)", key: "durationSeconds", width: 16 },
+    { header: "Keluar Tab (Kali)", key: "tabSwitchCount", width: 18 },
+    { header: "Catatan Keluar Tab", key: "focusNote", width: 42 },
     { header: "Tanggal Selesai", key: "submittedAt", width: 22 },
   ];
 
@@ -62,6 +65,8 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       status: entry.isPassed ? "LULUS" : "GAGAL",
       duration: formatQuizDuration(entry.durationSeconds),
       durationSeconds: entry.durationSeconds ?? "",
+      tabSwitchCount: entry.tabSwitchCount ?? 0,
+      focusNote: formatFocusSummary(entry.tabSwitchCount ?? 0, entry.focusEvents ?? []),
       submittedAt: new Date(entry.createdAtIso).toLocaleString("id-ID"),
     });
   }

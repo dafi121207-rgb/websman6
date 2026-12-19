@@ -180,13 +180,15 @@ model Question {
 }
 
 model QuizAttempt {
-  id        String   @id @default(uuid())
-  quizId    String
-  userId    String
-  score     Float
+  id              String   @id @default(uuid())
+  quizId          String
+  userId          String
+  score           Float
   durationSeconds Int?
-  isPassed  Boolean
-  createdAt DateTime @default(now())
+  isPassed        Boolean
+  tabSwitchCount  Int      @default(0)
+  focusEvents     String   @default("[]")
+  createdAt       DateTime @default(now())
 
   quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -228,14 +230,17 @@ model Submission {
 }
 
 model QuizSession {
-  id String @id @default(uuid())
-  quizId String
-  userId String
-  startedAt DateTime @default(now())
-  expiresAt DateTime
-  answers String @default("{}")
-  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String    @id @default(uuid())
+  quizId           String
+  userId           String
+  startedAt        DateTime  @default(now())
+  expiresAt        DateTime
+  answers          String    @default("{}")
+  tabSwitchCount   Int       @default(0)
+  focusEvents      String    @default("[]")
+  lastFocusEventAt DateTime?
+  quiz             Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@unique([quizId, userId])
 }
 model WebsiteFeedback {

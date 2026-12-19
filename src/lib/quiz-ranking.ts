@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { parseFocusEvents, type QuizFocusEvent } from "@/lib/quiz-focus";
 
 export type QuizRankingEntry = {
   id: string;
@@ -11,6 +12,8 @@ export type QuizRankingEntry = {
   isPassed: boolean;
   createdAtIso: string;
   isCurrentUser: boolean;
+  tabSwitchCount?: number;
+  focusEvents?: QuizFocusEvent[];
 };
 
 export type QuizRankingData = {
@@ -93,6 +96,12 @@ export async function getQuizRanking(
       isPassed: row.isPassed,
       createdAtIso: row.createdAt.toISOString(),
       isCurrentUser,
+      ...(options.maskNames
+        ? {}
+        : {
+            tabSwitchCount: row.tabSwitchCount,
+            focusEvents: parseFocusEvents(row.focusEvents),
+          }),
     };
   });
 

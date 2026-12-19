@@ -45,6 +45,12 @@ export default function QuizPlayer({
   latestAnswers.current = answers;
   const [starting, setStarting] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [tabSwitchCount, setTabSwitchCount] = useState(0);
+  const [returnedWarning, setReturnedWarning] = useState(false);
+  const leavingRef = useRef(false);
+  const lastFocusSentAt = useRef(0);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const focusChain = useRef<Promise<void>>(Promise.resolve());
   const saveSeq = useRef(0);
   const saveChain = useRef<Promise<void>>(Promise.resolve());
 
@@ -57,6 +63,10 @@ export default function QuizPlayer({
     setSubmitting(true);
     setError(null);
     try {
+      await Promise.race([
+        focusChain.current.catch(() => undefined),
+        new Promise((resolve) => setTimeout(resolve, 800)),
+      ]);
       const res = await fetch(`/api/quizzes/${quiz.id}/attempt`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,6 +98,79 @@ export default function QuizPlayer({
     return () => clearInterval(timer);
   }, [started, result]);
 
+  useEffect(() => {
+    if (!started || result) return;
+
+    const clearBlurTimer = () => {
+      if (blurTimerRef.current) {
+        clearTimeout(blurTimerRef.current);
+        blurTimerRef.current = null;
+      }
+    };
+
+    const reportLeave = (type: "TAB_HIDDEN" | "WINDOW_BLUR") => {
+      if (submittingRef.current || leavingRef.current) return;
+      const now = Date.now();
+      if (now - lastFocusSentAt.current < 2000) return;
+      leavingRef.current = true;
+      lastFocusSentAt.current = now;
+      setReturnedWarning(true);
+
+      const reqPromise = fetch(`/api/quizzes/${quiz.id}/focus`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        keepalive: true,
+        body: JSON.stringify({ type }),
+      })
+        .then((res) => (res.ok ? res.json().catch(() => null) : null))
+        .then((data) => {
+          if (data && typeof data.tabSwitchCount === "number") {
+            setTabSwitchCount(data.tabSwitchCount);
+          }
+        })
+        .catch(() => undefined);
+
+      focusChain.current = focusChain.current.then(() => reqPromise);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        clearBlurTimer();
+        reportLeave("TAB_HIDDEN");
+      } else {
+        clearBlurTimer();
+        leavingRef.current = false;
+      }
+    };
+
+    const onBlur = () => {
+      if (document.visibilityState !== "visible" || leavingRef.current) return;
+      clearBlurTimer();
+      blurTimerRef.current = setTimeout(() => {
+        if (document.visibilityState === "visible" && !document.hasFocus()) {
+          reportLeave("WINDOW_BLUR");
+        }
+      }, 150);
+    };
+
+    const onFocus = () => {
+      clearBlurTimer();
+      leavingRef.current = false;
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      clearBlurTimer();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [started, result, quiz.id]);
+
   async function start() {
     if (starting) return;
     setStarting(true); setError(null);
@@ -97,6 +180,8 @@ export default function QuizPlayer({
       if (!response.ok) throw new Error(data?.error ?? "Tidak dapat memulai kuis.");
       deadline.current = Date.now() + (new Date(data.expiresAt).getTime() - data.serverNow);
       setAnswers(data.answers); latestAnswers.current = data.answers;
+      setTabSwitchCount(typeof data.tabSwitchCount === "number" ? data.tabSwitchCount : 0);
+      setReturnedWarning((data.tabSwitchCount ?? 0) > 0);
       setSecondsLeft(Math.max(0, Math.ceil((deadline.current-Date.now())/1000)));
       setStarted(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Tidak dapat memulai kuis."); }
@@ -186,6 +271,11 @@ export default function QuizPlayer({
         </div>
 
         <p className="text-center">Waktu pengerjaan: {fmt(result.durationSeconds ?? 0)}</p>
+        {(result.tabSwitchCount ?? tabSwitchCount) > 0 && (
+          <p className="text-center text-xs text-amber-800 bg-amber-50 ring-1 ring-amber-200 rounded-xl px-4 py-2.5">
+            Catatan: terdeteksi {result.tabSwitchCount ?? tabSwitchCount}× keluar dari halaman kuis. Informasi ini dikirim sebagai catatan pemeriksaan untuk guru, dan nilai tetap dihitung dari jawabanmu.
+          </p>
+        )}
         <div className="flex justify-center"><QuizRankingLink quizId={quiz.id} /></div>
         {/* Review & pembahasan */}
         <div className="space-y-3">
@@ -267,6 +357,12 @@ export default function QuizPlayer({
               Lulus ≥ {quiz.passScore}
             </span>
           </div>
+          <div className="mt-5 rounded-xl bg-amber-50 ring-1 ring-amber-200 px-4 py-3 text-left text-xs leading-relaxed text-amber-900 flex items-start gap-2.5">
+            <AlertTriangle size={16} className="text-amber-600 mt-0.5 shrink-0" />
+            <p>
+              <strong>Aturan kuis:</strong> waktu tetap berjalan saat kamu pindah tab atau membuka aplikasi lain. Perpindahan tab akan dicatat otomatis sebagai informasi untuk guru (tidak memotong nilai otomatis).
+            </p>
+          </div>
           {error && <p role="alert" className="mt-4 text-rose-700">{error}</p>}
           <button
             onClick={start}
@@ -302,6 +398,18 @@ export default function QuizPlayer({
           <span className="text-[12px] font-bold text-slate-600">{answeredCount}/{ordered.length}</span>
         </div>
       </div>
+
+      {returnedWarning && (
+        <div
+          role="status"
+          className="rounded-xl bg-amber-50 ring-1 ring-amber-200 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5"
+        >
+          <AlertTriangle size={16} className="text-amber-600 mt-0.5 shrink-0" />
+          <p>
+            Kamu sempat keluar dari halaman kuis{tabSwitchCount > 0 ? ` (${tabSwitchCount}×)` : ""}. Kejadian ini dicatat otomatis sebagai catatan untuk guru. Tetap fokus sampai selesai.
+          </p>
+        </div>
+      )}
 
       {/* Soal */}
       <div className="glass-shell ring-1 ring-black/5">

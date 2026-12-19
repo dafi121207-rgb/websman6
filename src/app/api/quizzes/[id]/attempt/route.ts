@@ -56,6 +56,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       score,
       durationSeconds,
       isPassed,
+      tabSwitchCount: session.tabSwitchCount,
+      focusEvents: session.focusEvents,
     },
   });
 
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     durationSeconds: attempt.durationSeconds,
     isPassed: attempt.isPassed,
     passScore: quiz.passScore,
+    tabSwitchCount: attempt.tabSwitchCount,
     review,
   });
 }
