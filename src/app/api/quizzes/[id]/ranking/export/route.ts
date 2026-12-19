@@ -67,7 +67,7 @@ export async function GET(req: NextRequest, ctx: Ctx) {
       durationSeconds: entry.durationSeconds ?? "",
       tabSwitchCount: entry.tabSwitchCount ?? 0,
       focusNote: formatFocusSummary(entry.tabSwitchCount ?? 0, entry.focusEvents ?? []),
-      submittedAt: new Date(entry.createdAtIso).toLocaleString("id-ID"),
+      submittedAt: new Date(entry.createdAtIso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }),
     });
   }
 

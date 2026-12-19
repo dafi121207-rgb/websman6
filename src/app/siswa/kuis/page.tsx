@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { ArrowUpRight } from "lucide-react";
 import { Badge, statusBadgeTone } from "@/components/ui";
 import { EmptyState } from "@/components/PageStates";
+import RefreshButton from "@/components/RefreshButton";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +23,13 @@ export default async function SiswaKuis() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <Badge tone="slate">Evaluasi Otomatis</Badge>
-        <h1 className="text-2xl font-extrabold tracking-tight mt-2">Kuis Interaktif</h1>
-        <p className="text-slate-500 text-sm mt-1">Soal diacak tiap sesi, dinilai otomatis langsung setelah submit.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Badge tone="slate">Evaluasi Otomatis</Badge>
+          <h1 className="text-2xl font-extrabold tracking-tight mt-2">Kuis Interaktif</h1>
+          <p className="text-slate-500 text-sm mt-1">Soal diacak tiap sesi, dinilai otomatis langsung setelah submit. Perpindahan tab dicatat untuk guru.</p>
+        </div>
+        <RefreshButton label="Refresh" />
       </div>
 
       {quizzes.length === 0 && <EmptyState title="Belum ada kuis" description="Sambil menunggu kuis dari guru, kamu bisa membaca materi." href="/siswa/materi" action="Baca materi" />}

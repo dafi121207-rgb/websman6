@@ -17,6 +17,7 @@ import RankCrown from "@/components/RankCrown";
 import { formatFocusBadge, formatFocusEventTime, formatFocusEventType } from "@/lib/quiz-focus";
 import { formatQuizDuration, type QuizRankingData, type QuizRankingEntry } from "@/lib/quiz-ranking";
 import QuizPosterDownloadButton from "@/components/QuizPosterDownloadButton";
+import RefreshButton from "@/components/RefreshButton";
 
 function RankingRow({
   row,
@@ -154,34 +155,37 @@ export default function QuizLeaderboard({
             </p>
           </div>
 
-          {entries.length > 0 && (
-            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:pt-1">
-              <QuizPosterDownloadButton
-                quizTitle={quiz.title}
-                moduleTitle={quiz.moduleTitle}
-                totalParticipants={entries.length}
-                topEntries={topTen}
-              />
-              {showExportExcel && (
-                <>
-                  <a
-                    href={`/api/quizzes/${quiz.id}/ranking/export?scope=top10`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe5e8] bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-                  >
-                    <FileSpreadsheet size={16} className="text-emerald-700" aria-hidden="true" />
-                    <span>Excel Top 10</span>
-                  </a>
-                  <a
-                    href={`/api/quizzes/${quiz.id}/ranking/export?scope=all`}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe5e8] bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
-                  >
-                    <FileSpreadsheet size={16} className="text-emerald-700" aria-hidden="true" />
-                    <span>Excel Semua</span>
-                  </a>
-                </>
-              )}
-            </div>
-          )}
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:pt-1">
+            <RefreshButton label="Refresh" />
+            {entries.length > 0 && (
+              <>
+                <QuizPosterDownloadButton
+                  quizTitle={quiz.title}
+                  moduleTitle={quiz.moduleTitle}
+                  totalParticipants={entries.length}
+                  topEntries={topTen}
+                />
+                {showExportExcel && (
+                  <>
+                    <a
+                      href={`/api/quizzes/${quiz.id}/ranking/export?scope=top10`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe5e8] bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+                    >
+                      <FileSpreadsheet size={16} className="text-emerald-700" aria-hidden="true" />
+                      <span>Excel Top 10</span>
+                    </a>
+                    <a
+                      href={`/api/quizzes/${quiz.id}/ranking/export?scope=all`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#dfe5e8] bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+                    >
+                      <FileSpreadsheet size={16} className="text-emerald-700" aria-hidden="true" />
+                      <span>Excel Semua</span>
+                    </a>
+                  </>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </header>
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import QuizRankingLink from "@/components/QuizRankingLink";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CheckCircle2, Clock, Timer, XCircle, AlertTriangle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, RefreshCw, Timer, XCircle, AlertTriangle } from "lucide-react";
 import type { QuestionDTO, AttemptResultDTO } from "@/lib/types";
 
 function shuffle<T>(arr: T[]): T[] {
@@ -44,6 +44,7 @@ export default function QuizPlayer({
   const latestAnswers = useRef(answers);
   latestAnswers.current = answers;
   const [starting, setStarting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [returnedWarning, setReturnedWarning] = useState(false);
@@ -186,6 +187,32 @@ export default function QuizPlayer({
       setStarted(true);
     } catch (e) { setError(e instanceof Error ? e.message : "Tidak dapat memulai kuis."); }
     finally { setStarting(false); }
+  }
+
+  async function syncSession() {
+    if (refreshing || submittingRef.current) return;
+    setRefreshing(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/quizzes/${quiz.id}/session`, { method: "POST" });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error ?? "Gagal menyinkronkan kuis.");
+      deadline.current = Date.now() + (new Date(data.expiresAt).getTime() - data.serverNow);
+      setSecondsLeft(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+      if (data.answers && typeof data.answers === "object") {
+        const merged = { ...data.answers, ...latestAnswers.current };
+        setAnswers(merged);
+        latestAnswers.current = merged;
+      }
+      if (typeof data.tabSwitchCount === "number") {
+        setTabSwitchCount(data.tabSwitchCount);
+        setReturnedWarning(data.tabSwitchCount > 0);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Gagal menyinkronkan kuis.");
+    } finally {
+      setRefreshing(false);
+    }
   }
 
   function saveAnswersInBackground(next: Record<string, number>) {
@@ -396,6 +423,16 @@ export default function QuizPlayer({
             />
           </div>
           <span className="text-[12px] font-bold text-slate-600">{answeredCount}/{ordered.length}</span>
+          <button
+            type="button"
+            onClick={syncSession}
+            disabled={refreshing || submitting}
+            title="Refresh waktu & sinkronkan jawaban"
+            aria-label="Refresh kuis"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-[0.97] disabled:opacity-50 cursor-pointer"
+          >
+            <RefreshCw size={15} className={refreshing ? "animate-spin text-blue-600" : ""} aria-hidden="true" />
+          </button>
         </div>
       </div>
 

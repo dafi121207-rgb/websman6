@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Save, Trash2, Trophy, XCircle } from "lucide-react";
 import { Badge, DoubleBezel, PrimaryButton } from "@/components/ui";
 import { EmptyState, SchoolLoading } from "@/components/PageStates";
+import RefreshButton from "@/components/RefreshButton";
 
 type QuizList = {
   id: string;
@@ -30,6 +31,9 @@ export default function QuizManager({
   initial: QuizList[];
 }) {
   const [list, setList] = useState<QuizList[]>(initial);
+  useEffect(() => {
+    setList(initial);
+  }, [initial]);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DraftQuiz>({
     title: "",
@@ -149,13 +153,16 @@ export default function QuizManager({
   return (
     <div className="w-full min-w-0 space-y-3">
       {!open ? (
-        <PrimaryButton
-          icon={Plus}
-          onClick={() => setOpen(true)}
-          className="w-full sm:w-auto min-h-11 px-6 bg-blue-700 hover:bg-blue-800 shadow-md shadow-blue-700/20"
-        >
-          Buat Kuis Baru
-        </PrimaryButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <PrimaryButton
+            icon={Plus}
+            onClick={() => setOpen(true)}
+            className="w-full sm:w-auto min-h-11 px-6 bg-blue-700 hover:bg-blue-800 shadow-md shadow-blue-700/20"
+          >
+            Buat Kuis Baru
+          </PrimaryButton>
+          <RefreshButton label="Refresh" className="w-full sm:w-auto" />
+        </div>
       ) : (
         <DoubleBezel>
           <div className="flex items-center justify-between">
@@ -297,7 +304,10 @@ export default function QuizManager({
           <div key={q.id} className="glass-shell ring-1 ring-black/5">
             <div className="bezel-core p-4 flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <Badge tone="slate">{q.moduleTitle}</Badge>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge tone="slate">{q.moduleTitle}</Badge>
+                  <Badge tone="amber">Deteksi pindah tab aktif</Badge>
+                </div>
                 <h3 className="mt-2 font-bold text-slate-900 text-sm">{q.title}</h3>
                 <p className="mt-1 text-[11px] text-slate-400">
                   {q.questionCount} soal · {q.durationMin} menit · kuis {q.passScore} · {q.attemptCount} dikerjakan

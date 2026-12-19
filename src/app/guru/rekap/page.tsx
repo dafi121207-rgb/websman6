@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma";
 import { Badge, DoubleBezel, PrimaryButton, statusBadgeTone } from "@/components/ui";
 import { formatFocusBadge } from "@/lib/quiz-focus";
+import RefreshButton from "@/components/RefreshButton";
 import { Download } from "lucide-react";
 import { EmptyState } from "@/components/PageStates";
 
@@ -59,7 +60,15 @@ export default async function GuruRekap() {
       </DoubleBezel>
 
       <DoubleBezel>
-        <h2 className="font-extrabold">Nilai Kuis Terbaru</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-extrabold">Nilai Kuis Terbaru</h2>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Catatan keluar tab otomatis muncul untuk pengerjaan baru setelah fitur aktif (pengerjaan lama dibiarkan apa adanya).
+            </p>
+          </div>
+          <RefreshButton label="Refresh" size="sm" />
+        </div>
         <div className="mt-3 divide-y divide-slate-100 max-h-80 overflow-y-auto">
           {attempts.map((a) => (
             <div key={a.id} className="py-2.5 flex items-center justify-between gap-3">
